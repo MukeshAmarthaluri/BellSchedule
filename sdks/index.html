@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bell Schedule</title>
+
+<link rel="icon" type="image/png" href="favicon.png">
+
+<style>
+body {
+  font-family: system-ui, sans-serif;
+  background: #0f172a;
+  color: white;
+  text-align: center;
+  padding: 20px;
+  overflow-y: scroll;
+}
+
+.timer {
+  font-size: 60px;
+  font-weight: 800;
+}
+
+.period {
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+
+select, input[type="time"], input[type="number"], button {
+  padding: 6px;
+  font-size: 16px;
+  margin: 6px;
+}
+
+.progress-container {
+  width: 80%;
+  height: 18px;
+  background: #1e293b;
+  border-radius: 10px;
+  margin: 15px auto;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(to right, #00e5c8, #35aeff);
+  transition: width 1s linear;
+}
+
+.schedule {
+  max-width: 520px;
+  margin: 25px auto;
+  text-align: center;
+}
+
+.schedule div {
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.active {
+  background: rgba(53, 174, 255, 0.18);
+  border-left: 3px solid #35aeff;
+  padding-left: 9px;
+}
+
+.editable {
+  cursor: text;
+  border-bottom: 1px dashed rgba(53, 174, 255, 0.6);
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(53, 174, 255, 0.08);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.editable:hover {
+  background: rgba(53, 174, 255, 0.18);
+  border-bottom-color: #35aeff;
+}
+
+.editable:focus {
+  outline: none;
+  background: rgba(53, 174, 255, 0.22);
+  border-bottom: 1px solid #35aeff;
+}
+
+.debug {
+  background: #020617;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 10px;
+  margin: 20px auto;
+  max-width: 520px;
+  font-family: monospace;
+  font-size: 14px;
+  text-align: left;
+}
+
+.version {
+  position: fixed;
+  bottom: 10px;
+  right: 15px;
+  font-size: 12px;
+  color: #64748b;
+  font-family: monospace;
+}
+
+.made-by {
+  position: fixed;
+  bottom: 10px;
+  left: 15px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+a {
+  color: #64748b;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Bell Schedule</h1>
+
+<div>
+  <select id="dayType">
+    <option value="mtwth">Regular</option>
+    <option value="friday">Friday</option>
+  </select>
+
+  <select id="classCount">
+    <option value="1">1 Class</option>
+    <option value="2">2 Classes</option>
+  </select>
+</div>
+
+<div id="periodName" class="period">Loading…</div>
+<div id="countdown" class="timer">--:--</div>
+
+<div class="progress-container">
+  <div id="progress" class="progress-bar"></div>
+</div>
+
+<div id="scheduleList" class="schedule"></div>
+
+<div id="debugPanel" class="debug" style="display:none">
+  <label>
+    <input type="checkbox" id="useDebugTimer"> Use Debug Timer
+  </label>
+  <br>
+  Debug time:
+  <input type="time" id="debugTime" step="1">
+  <button id="clearDebug">Reset</button>
+  <pre id="debugInfo"></pre>
+</div>
+
+<script>
+// ---------- DEBUG ----------
+const DEBUG = new URLSearchParams(location.search).get("debug") === "1";
+
+// ---------- COOKIE STORAGE ----------
+function setCookie(name, value, days = 365) {
+  const expires = new Date();
+  expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
+  document.cookie = `${name}=${encodeURIComponent(JSON.stringify(value))};expires=${expires.toUTCString()};path=/;SameSite=Lax`;
+}
+
+function getCookie(name, defaultValue) {
+  const nameEQ = name + "=";
+  const cookies = document.cookie.split(';');
+  for (let i = 0; i < cookies.length; i++) {
+    let cookie = cookies[i].trim();
+    if (cookie.indexOf(nameEQ) === 0) {
+      try {
+        return JSON.parse(decodeURIComponent(cookie.substring(nameEQ.length)));
+      } catch (e) {
+        return defaultValue;
+      }
+    }
+  }
+  return defaultValue;
+}
+
+const load = (k, d) => getCookie(k, d);
+const save = (k, v) => setCookie(k, v);
+
+// ---------- STATE ----------
+let classCount = load("classCount", "2");
+let dayType = load("dayType", "mtwth");
+let customNames = load("periodNames", {});
+let debugTimeValue = load("debugTime", null);
+let useDebugTimer = load("useDebugTimer", false);
+
+// ---------- TIME ----------
+function parseTime(t, base) {
+  const [time, mod] = t.split(" ");
+  let [h, m] = time.split(":").map(Number);
+  if (mod === "PM" && h !== 12) h += 12;
+  if (mod === "AM" && h === 12) h = 0;
+  const d = new Date(base);
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+
+function nowTime() {
+  let d = new Date();
+  if (DEBUG && useDebugTimer && debugTimeValue) {
+    const [h, m, s = 0] = debugTimeValue.split(":").map(Number);
+    d.setHours(h, m, s, 0);
+  }
+  return d;
+}
+
+// ---------- SCHEDULES ----------
+const schedules = {
+  mtwth: {
+    1: [
+      ["4:30 to 5:30", "4:30 PM", "5:30 PM"],
+      ["5:30 to 6:30", "5:30 PM", "6:30 PM"]
+    ],
+    2: [
+      ["4:30 to 6:30", "4:30 PM", "6:30 PM"]
+    ]
+  },
+  friday: {
+    all: [
+      ["Black Belt Class", "4:30 PM", "6:30 PM"]
+    ]
+  }
+};
+
+
+// ---------- UPDATE ----------
+function update() {
+  if (document.activeElement?.classList?.contains("editable")) return;
+
+  const now = nowTime();
+  let schedule;
+  if (dayType === "friday") {
+    schedule = schedules.friday.all;
+  } else {
+    schedule = schedules.mtwth[classCount];
+  }
+
+  const scheduleList = document.getElementById("scheduleList");
+  const periodName = document.getElementById("periodName");
+  const countdown = document.getElementById("countdown");
+  const progress = document.getElementById("progress");
+
+  scheduleList.innerHTML = "";
+  let active = false;
+
+  schedule.forEach((p, i) => {
+    const start = parseTime(p[1], now);
+    const end = parseTime(p[2], now);
+
+    const key = `${dayType}-${dayType === 'friday' ? 'all' : classCount}-${i}`;
+    const name = customNames[key] ?? p[0];
+
+    const row = document.createElement("div");
+    row.innerHTML = `<span class="editable" contenteditable="true">${name}</span>: ${p[1]} to ${p[2]}`;
+
+    row.querySelector(".editable").onblur = e => {
+      customNames[key] = e.target.textContent.trim() || p[0];
+      save("periodNames", customNames);
+      update();
+    };
+
+    if (now >= start && now < end) {
+      const total = end - start;
+      const left = end - now;
+
+      periodName.textContent = `${name} ends at ${p[2]}`;
+      
+      const totalMins = Math.floor(left / 60000);
+      const hrs = Math.floor(totalMins / 60);
+      const minsStr = hrs > 0 ? (totalMins % 60).toString().padStart(2, '0') : totalMins.toString();
+      const secsStr = Math.floor((left % 60000) / 1000).toString().padStart(2, "0");
+      
+      const csStr = Math.floor((left % 1000) / 10).toString().padStart(2, "0");
+      if (hrs > 0) {
+        countdown.textContent = `${hrs}:${minsStr}:${secsStr}.${csStr}`;
+      } else {
+        countdown.textContent = `${minsStr}:${secsStr}.${csStr}`;
+      }
+      
+      progress.style.width = ((total - left) / total * 100) + "%";
+
+      row.classList.add("active");
+      active = true;
+    }
+
+    scheduleList.appendChild(row);
+  });
+
+  if (!active) {
+    periodName.textContent = "Class Starts";
+    progress.style.width = "0%";
+
+    // Calculate time until next school start (4:30 PM on next weekday)
+    const realNow = nowTime();
+    let nextStart = new Date(realNow);
+    nextStart.setHours(16, 30, 0, 0);
+
+    // If we're past 4:30 PM today, move to tomorrow
+    if (realNow >= nextStart) {
+      nextStart.setDate(nextStart.getDate() + 1);
+    }
+    // Skip weekends
+    while (nextStart.getDay() === 0 || nextStart.getDay() === 6) {
+      nextStart.setDate(nextStart.getDate() + 1);
+    }
+
+    const diff = nextStart - realNow;
+    const totalMins = Math.floor(diff / 60000);
+    const days = Math.floor(totalMins / 1440);
+    const hrs = Math.floor((totalMins % 1440) / 60);
+    const mins = totalMins % 60;
+    const secs = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
+
+    let timeStr = '';
+    if (days > 0) timeStr += `${days.toString().padStart(2, '0')}:`;
+    if (hrs > 0 || days > 0) timeStr += `${hrs.toString().padStart(2, '0')}:`;
+    timeStr += `${mins.toString().padStart(2, '0')}:${secs}`;
+
+    countdown.style.fontSize = timeStr.length > 5 ? "40px" : "60px";
+    countdown.textContent = timeStr;
+  } else {
+    countdown.style.fontSize = "60px";
+  }
+
+  if (DEBUG) {
+    document.getElementById("debugInfo").textContent =
+`dayType: ${dayType}
+classCount: ${classCount}
+now: ${now.toLocaleTimeString()}
+useDebugTimer: ${useDebugTimer}`;
+  }
+}
+
+// ---------- INIT ----------
+const classCountSelect = document.getElementById("classCount");
+const daySelect = document.getElementById("dayType");
+const useDebugCheckbox = document.getElementById("useDebugTimer");
+const debugTimeInput = document.getElementById("debugTime");
+
+const today = new Date().getDay();
+dayType = (today === 5) ? "friday" : "mtwth";
+daySelect.value = dayType;
+classCountSelect.value = classCount;
+useDebugCheckbox.checked = useDebugTimer;
+
+classCountSelect.onchange = () => { classCount = classCountSelect.value; save("classCount", classCount); update(); };
+daySelect.onchange = () => { dayType = daySelect.value; save("dayType", dayType); update(); };
+useDebugCheckbox.onchange = () => { useDebugTimer = useDebugCheckbox.checked; save("useDebugTimer", useDebugTimer); update(); };
+
+if (DEBUG) {
+  document.getElementById("debugPanel").style.display = "block";
+
+  debugTimeInput.value = debugTimeValue || "";
+
+  debugTimeInput.oninput = () => {
+    debugTimeValue = debugTimeInput.value || null;
+    save("debugTime", debugTimeValue);
+    update();
+  };
+
+  document.getElementById("clearDebug").onclick = () => {
+    debugTimeValue = null;
+    save("debugTime", null);
+    debugTimeInput.value = "";
+    update();
+  };
+}
+
+setInterval(update, 1);
+update();
+</script>
+<div style="margin-top: 30px; font-size: 14px; color: #aaa;">
+  <div style="margin-top: 5px;">
+    <a href="/" style="margin-right: 10px;">Home</a>
+    <a href="/countdown/" style="margin-right: 10px;">Countdown</a>
+    <a href="/alt-theme/" style="margin-right: 10px;">Alt Theme</a>
+    <a href="/archives/">Archives</a>
+  </div>
+  Contact: 
+  <span id="copyEmail" 
+        style="color: #35aeff; cursor: pointer; text-decoration: none;"
+        onmouseover="this.style.color='#5bc4ff';"
+        onmouseout="this.style.color='#35aeff';"
+        onclick="copyEmail()">
+    support@hackabot4stem.com
+  </span>
+</div>
+
+<div id="toast" style="
+     display: none;
+     min-width: 200px;
+     background-color: #35aeff;
+     color: white;
+     text-align: center;
+     border-radius: 8px;
+     padding: 10px;
+     position: fixed;
+     z-index: 9999;
+     left: 50%;
+     transform: translateX(-50%);
+     top: 20px;
+     font-size: 14px;">
+  Email copied!
+</div>
+
+<div class="version">v1.07</div>
+<div class="made-by">Made by Mukesh</div>
+
+<script>
+function copyEmail() {
+  const email = 'support@hackabot4stem.com';
+  
+  // Try modern clipboard API first
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(email).then(() => {
+      showToast();
+    }).catch(() => {
+      // Fallback for iOS/iPad
+      fallbackCopy(email);
+    });
+  } else {
+    // Fallback for older browsers and iOS
+    fallbackCopy(email);
+  }
+}
+
+function fallbackCopy(text) {
+  const textArea = document.createElement('textarea');
+  textArea.value = text;
+  textArea.style.position = 'fixed';
+  textArea.style.top = '0';
+  textArea.style.left = '0';
+  textArea.style.width = '2em';
+  textArea.style.height = '2em';
+  textArea.style.padding = '0';
+  textArea.style.border = 'none';
+  textArea.style.outline = 'none';
+  textArea.style.boxShadow = 'none';
+  textArea.style.background = 'transparent';
+  document.body.appendChild(textArea);
+  textArea.focus();
+  textArea.select();
+  
+  try {
+    const successful = document.execCommand('copy');
+    if (successful) {
+      showToast();
+    }
+  } catch (err) {
+    console.error('Failed to copy:', err);
+  }
+  
+  document.body.removeChild(textArea);
+}
+
+function showToast() {
+  const toast = document.getElementById('toast');
+  toast.style.display = 'block';
+  setTimeout(() => {
+    toast.style.display = 'none';
+  }, 2000);
+}
+</script>
+
+</body>
+</html>

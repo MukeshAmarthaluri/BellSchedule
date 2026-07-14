@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Bell Schedule</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap"
+    rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #080c0e;
+      --surface: #0d1417;
+      --surface2: #111920;
+      --border: #1e2d35;
+      --accent: #00e5c8;
+      --accent2: #35aeff;
+      --text: #e8f4f0;
+      --muted: #4a6570;
+      --active-bg: color-mix(in srgb, var(--accent) 8%, transparent);
+      --active-border: color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      overflow-y: scroll;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(color-mix(in srgb, var(--accent) 3%, transparent) 1px, transparent 1px),
+        linear-gradient(90deg, color-mix(in srgb, var(--accent) 3%, transparent) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 36px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+
+    .header h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 48px;
+      letter-spacing: 4px;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .header-sub {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .select-wrapper {
+      position: relative;
+      flex: 1;
+      min-width: 130px;
+    }
+
+    .select-wrapper::after {
+      content: '▾';
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--accent);
+      pointer-events: none;
+      font-size: 12px;
+    }
+
+    select {
+      width: 100%;
+      appearance: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      padding: 10px 28px 10px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: border-color 0.2s;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    select:hover {
+      border-color: var(--accent);
+    }
+
+    select option {
+      background: var(--surface);
+    }
+
+    .offset-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+
+    input[type="number"] {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      font-weight: 500;
+      width: 50px;
+      text-align: center;
+      padding: 0;
+    }
+
+    input[type="number"]:focus {
+      outline: none;
+    }
+
+    /* Timer block */
+    .timer-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px 28px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .timer-block::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(to right, transparent, var(--accent2), var(--accent), transparent);
+      opacity: 0.6;
+    }
+
+    .period-label {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .period-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 28px;
+      letter-spacing: 3px;
+      color: var(--text);
+      margin-bottom: 20px;
+      min-height: 34px;
+    }
+
+    .countdown {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 96px;
+      letter-spacing: 6px;
+      color: var(--accent);
+      line-height: 1;
+      margin-bottom: 24px;
+      text-shadow: 0 0 40px color-mix(in srgb, var(--accent) 30%, transparent);
+    }
+
+    /* Progress */
+    .progress-track {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(to right, var(--accent), var(--accent2));
+
+      border-radius: 2px;
+      position: relative;
+    }
+
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: -3px;
+      width: 8px;
+      height: 8px;
+      background: var(--accent2);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--accent2);
+    }
+
+    /* Schedule list */
+    .schedule-table {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .schedule-row {
+      display: flex;
+      align-items: center;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      transition: background 0.15s;
+      font-size: 12px;
+    }
+
+    .schedule-row:last-child {
+      border-bottom: none;
+    }
+
+    .schedule-row:hover {
+      background: color-mix(in srgb, var(--accent) 4%, transparent);
+    }
+
+    .schedule-row.active {
+      background: var(--active-bg);
+      border-left: 3px solid var(--accent2);
+      padding-left: 15px;
+    }
+
+    .row-index {
+      font-size: 10px;
+      color: var(--muted);
+      min-width: 20px;
+      letter-spacing: 1px;
+    }
+
+    .row-name {
+      flex: 1;
+      color: var(--text);
+      letter-spacing: 1px;
+    }
+
+    .schedule-row.active .row-name {
+      color: var(--accent2);
+    }
+
+    .editable {
+      cursor: text;
+      border-bottom: 1px dashed color-mix(in srgb, var(--accent2) 60%, transparent);
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: color-mix(in srgb, var(--accent2) 6%, transparent);
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .editable::after {
+      content: ' ✎';
+      font-size: 9px;
+      color: color-mix(in srgb, var(--accent2) 45%, transparent);
+      vertical-align: middle;
+    }
+
+    .editable:hover {
+      background: color-mix(in srgb, var(--accent2) 14%, transparent);
+      border-bottom-color: var(--accent2);
+    }
+
+    .editable:focus {
+      outline: none;
+      background: color-mix(in srgb, var(--accent2) 18%, transparent);
+      border-bottom: 1px solid var(--accent2);
+      border-radius: 3px;
+    }
+
+    .editable:focus::after {
+      display: none;
+    }
+
+    .schedule-row.active .editable {
+      background: color-mix(in srgb, var(--accent2) 12%, transparent);
+      border-bottom-color: var(--accent2);
+    }
+
+    .row-time {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .schedule-row.active .row-time {
+      color: color-mix(in srgb, var(--accent2) 60%, transparent);
+    }
+
+    /* Info box */
+    .info-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    .info-box strong {
+      color: var(--text);
+    }
+
+    .email-link {
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: color-mix(in srgb, var(--accent) 30%, transparent);
+    }
+
+    .email-link:hover {
+      text-decoration-color: var(--accent);
+    }
+
+    /* admin */
+    .admin {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-top: 20px;
+      font-size: 12px;
+    }
+
+    .admin label {
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .admin input[type="checkbox"] {
+      accent-color: var(--accent);
+    }
+
+    .admin input[type="time"] {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 4px;
+      margin: 8px 4px;
+    }
+
+    .admin button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      letter-spacing: 1px;
+    }
+
+    .admin button:hover {
+      border-color: var(--accent2);
+      color: var(--accent2);
+    }
+
+    pre#adminInfo {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* Footer */
+    .footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(transparent, var(--bg) 60%);
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      pointer-events: none;
+    }
+
+    .footer>* {
+      pointer-events: all;
+    }
+
+    .contact-link {
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .contact-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Toast */
+    #toast {
+      background: var(--accent);
+      color: var(--bg);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      padding: 10px 20px;
+      border-radius: 6px;
+      position: fixed;
+      top: -60px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      transition: top 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    #toast.show {
+      top: 20px;
+    }
+
+    /* Pulse animation for active period */
+    @keyframes pulse-border {
+
+      0%,
+      100% {
+        opacity: 0.4;
+      }
+
+      50% {
+        opacity: 1;
+      }
+    }
+
+    .schedule-row.active {
+      animation: none;
+    }
+
+    .no-active-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background: var(--muted);
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .active-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse-border 2s infinite;
+    }
+
+    .day-timer-block {
+      display: none;
+    }
+
+    /* Day timer block uses accent1 as its primary color */
+    .day-timer-block::before {
+      background: linear-gradient(to right, transparent, var(--accent), var(--accent2), transparent);
+    }
+
+    .day-timer-block .countdown {
+      color: var(--accent);
+      text-shadow: 0 0 40px color-mix(in srgb, var(--accent) 30%, transparent);
+    }
+
+    .day-timer-block .active-dot {
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+
+    .color-controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .color-picker-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      flex: 1;
+      min-width: 145px;
+      transition: border-color 0.2s;
+    }
+
+    .color-picker-wrapper:hover {
+      border-color: var(--accent);
+    }
+
+    .color-picker-wrapper input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      cursor: pointer;
+      background: transparent;
+      flex-shrink: 0;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .color-picker-wrapper input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 2px;
+    }
+
+    .color-picker-wrapper input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 50%;
+    }
+
+    .color-picker-wrapper input[type="color"]::-moz-color-swatch {
+      border: none;
+      border-radius: 50%;
+    }
+
+    .color-picker-wrapper input[type="color"]:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+
+    .color-picker-label {
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .color-picker-hex {
+      color: var(--text);
+      font-size: 11px;
+      letter-spacing: 1px;
+      opacity: 0.7;
+    }
+
+    .color-reset-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: border-color 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+
+    .color-reset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <!-- Header -->
+    <div class="header">
+      <h1>Bell Schedule</h1>
+      <span class="header-sub">Dunlap Middle School</span>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <div class="select-wrapper">
+        <select id="dayType">
+          <option value="regular">Regular Day</option>
+          <option value="wednesday">Wednesday</option>
+          <option value="sip">SIP Day</option>
+        </select>
+      </div>
+      <div class="select-wrapper">
+        <select id="grade">
+          <option value="6">6th Grade</option>
+          <option value="7">7th Grade</option>
+          <option value="8">8th Grade</option>
+        </select>
+      </div>
+      <div class="offset-wrapper">
+        OFFSET
+        <input type="number" id="timeOffset" step="0.1" value="3.6">
+        s
+      </div>
+    </div>
+
+    <!-- Color Pickers -->
+    <div class="color-controls">
+      <div class="color-picker-wrapper">
+        <input type="color" id="accentPicker1" value="#00e5c8">
+        <span class="color-picker-label">Accent 1</span>
+        <span class="color-picker-hex" id="accentHex1">#00e5c8</span>
+        <button class="color-reset-btn" id="resetAccent1">Reset Color</button>
+      </div>
+      <div class="color-picker-wrapper">
+        <input type="color" id="accentPicker2" value="#35aeff">
+        <span class="color-picker-label">Accent 2</span>
+        <span class="color-picker-hex" id="accentHex2">#35aeff</span>
+        <button class="color-reset-btn" id="resetAccent2">Reset Color</button>
+      </div>
+    </div>
+
+    <!-- Info box -->
+    <div class="info-box">
+      <strong>ℹ️ Offset</strong> — adjusts when the period ends by the given seconds. A value of 3.6s is the default. If
+      incorrect, email
+      <span class="email-link" onclick="copyEmail()" id="copyEmailInfo">support@hackabot4stem.com</span>.
+    </div>
+
+    <!-- Timer Block -->
+    <div class="timer-block">
+      <div class="period-label" id="periodLabel">Status</div>
+      <div id="periodName" class="period-name">Loading…</div>
+      <div id="countdown" class="countdown">--:--</div>
+      <div class="progress-track">
+        <div id="progress" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- Full Day Timer Block (8:20–3:30) -->
+    <div class="timer-block day-timer-block">
+      <div class="period-label" id="dayPeriodLabel">School Day</div>
+      <div id="dayPeriodName" class="period-name">8:20 AM
+        - 3:30 PM</div>
+      <div id="dayCountdown" class="countdown">--:--</div>
+      <div class="progress-track">
+        <div id="dayProgress" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- Schedule Table -->
+    <div id="scheduleList" class="schedule-table"></div>
+
+    <!-- admin Panel -->
+    <div id="adminPanel" class="admin" style="display:none">
+      <label><input type="checkbox" id="useadminTimer"> Use admin Timer</label><br>
+      admin time: <input type="datetime-local" id="adminTime" step="1"> . <input type="number" id="adminMs" min="0"
+        max="999" step="1" value="0" style="width:52px"> ms
+      <button id="clearadmin">Reset</button>
+      <pre id="adminInfo"></pre>
+    </div>
+
+  </div><!-- /container -->
+
+  <!-- Footer -->
+  <div class="footer">
+    <span>
+      Made by Mukesh<br>
+      <div style="margin-top: 5px;">
+        <a href="/" class="contact-link" style="margin-right: 10px;">Home</a>
+        <a href="/countdown/" class="contact-link" style="margin-right: 10px;">Countdown</a>
+        <a href="/alt-theme/" class="contact-link" style="margin-right: 10px;">Alt Theme</a>
+        <a href="/archives/" class="contact-link">Archives</a>
+      </div>
+    </span>
+    <span>
+      <span class="contact-link" onclick="copyEmail()" id="copyEmail">support@hackabot4stem.com</span>
+      &nbsp;·&nbsp; v1.05.1
+    </span>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast">EMAIL COPIED</div>
+
+  <script>
+    // ---------- admin ----------
+    const admin = new URLSearchParams(location.search).get("admin") === "1";
+
+    // ---------- TOAST & COPY ----------
+    function showToast() {
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => { toast.classList.remove('show'); }, 2000);
+    }
+    function copyEmail() {
+      const email = 'support@hackabot4stem.com';
+      const ta = document.createElement('textarea');
+      ta.value = email;
+      Object.assign(ta.style, { position: 'fixed', top: 0, left: 0, width: '2em', height: '2em', padding: 0, border: 'none', outline: 'none', boxShadow: 'none', background: 'transparent' });
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast();
+    }
+
+    // ---------- COOKIE STORAGE ----------
+    function setCookie(name, value, days = 365) {
+      const expires = new Date();
+      expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
+      document.cookie = `${name}=${encodeURIComponent(JSON.stringify(value))};expires=${expires.toUTCString()};path=/;SameSite=Lax`;
+    }
+    function getCookie(name, defaultValue) {
+      const nameEQ = name + "=";
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        let cookie = cookies[i].trim();
+        if (cookie.indexOf(nameEQ) === 0) {
+          try { return JSON.parse(decodeURIComponent(cookie.substring(nameEQ.length))); }
+          catch (e) { return defaultValue; }
+        }
+      }
+      return defaultValue;
+    }
+    const load = (k, d) => getCookie(k, d);
+    const save = (k, v) => setCookie(k, v);
+
+    // ---------- v1051 RESET ----------
+    if (getCookie("v1051", null) === false || getCookie("v1051", null) === "false") {
+      setCookie("timeOffset", 3.6);
+      setCookie("v1051", true);
+    }
+
+    // ---------- STATE ----------
+    let grade = load("grade", "7");
+    let dayType = load("dayType", "regular");
+    let customNames = load("periodNames", {});
+    let adminTimeValue = load("adminTime", null);
+    let timeOffset = load("timeOffset", 3.6);
+    let useadminTimer = load("useadminTimer", false);
+
+    // ---------- TIME ----------
+    function parseTime(t, base) {
+      const [time, mod] = t.split(" ");
+      let [h, m] = time.split(":").map(Number);
+      if (mod === "PM" && h !== 12) h += 12;
+      if (mod === "AM" && h === 12) h = 0;
+      const d = new Date(base);
+      d.setHours(h, m, 0, 0);
+      return d;
+    }
+
+    function nowTime() {
+      let d = new Date();
+      if (admin && useadminTimer && adminTimeValue) {
+        const ms = parseInt(document.getElementById("adminMs")?.value || 0);
+        d = new Date(adminTimeValue);
+        d.setMilliseconds(ms);
+      }
+      d = new Date(d.getTime() - timeOffset * 1000);
+      return d;
+    }
+
+    // ---------- SCHEDULES ----------
+    const schedules = {
+      regular: {
+        6: [
+          ["Soft Start", "7:55 AM", "8:20 AM"],
+          ["1st hour", "8:20 AM", "9:03 AM"],
+          ["2nd hour", "9:06 AM", "9:53 AM"],
+          ["3rd hour", "9:56 AM", "10:39 AM"],
+          ["LUNCH", "10:39 AM", "11:09 AM"],
+          ["4th hour", "11:12 AM", "11:55 AM"],
+          ["5th hour", "11:58 AM", "12:41 PM"],
+          ["6th hour", "12:44 PM", "1:27 PM"],
+          ["Panther Pride", "1:30 PM", "1:58 PM"],
+          ["8th hour", "2:01 PM", "2:44 PM"],
+          ["9th hour", "2:47 PM", "3:30 PM"]
+        ],
+        7: [
+          ["Soft Start", "7:55 AM", "8:20 AM"],
+          ["1st hour", "8:20 AM", "9:03 AM"],
+          ["2nd hour", "9:06 AM", "9:53 AM"],
+          ["3rd hour", "9:56 AM", "10:39 AM"],
+          ["4th hour", "10:42 AM", "11:25 AM"],
+          ["LUNCH", "11:25 AM", "11:55 AM"],
+          ["5th hour", "11:58 AM", "12:41 PM"],
+          ["6th hour", "12:44 PM", "1:27 PM"],
+          ["Panther Pride", "1:30 PM", "1:58 PM"],
+          ["8th hour", "2:01 PM", "2:44 PM"],
+          ["9th hour", "2:47 PM", "3:30 PM"]
+        ],
+        8: [
+          ["Soft Start", "7:55 AM", "8:20 AM"],
+          ["1st hour", "8:20 AM", "9:03 AM"],
+          ["2nd hour", "9:06 AM", "9:53 AM"],
+          ["3rd hour", "9:56 AM", "10:39 AM"],
+          ["4th hour", "10:42 AM", "11:25 AM"],
+          ["5th hour", "11:28 AM", "12:11 PM"],
+          ["LUNCH", "12:11 PM", "12:41 PM"],
+          ["6th hour", "12:44 PM", "1:27 PM"],
+          ["Panther Pride", "1:30 PM", "1:58 PM"],
+          ["8th hour", "2:01 PM", "2:44 PM"],
+          ["9th hour", "2:47 PM", "3:30 PM"]
+        ]
+      },
+      wednesday: {
+        6: [
+          ["Soft Start", "7:55 AM", "8:20 AM"],
+          ["1st hour", "8:20 AM", "9:00 AM"],
+          ["2nd hour", "9:03 AM", "9:47 AM"],
+          ["3rd hour", "9:50 AM", "10:30 AM"],
+          ["LUNCH", "10:30 AM", "11:00 AM"],
+          ["4th hour", "11:03 AM", "11:43 AM"],
+          ["5th hour", "11:46 AM", "12:26 PM"],
+          ["6th hour", "12:29 PM", "1:09 PM"],
+          ["Panther Pride", "1:12 PM", "1:34 PM"],
+          ["8th hour", "1:37 PM", "2:17 PM"],
+          ["9th hour", "2:20 PM", "3:00 PM"]
+        ],
+        7: [
+          ["Soft Start", "7:55 AM", "8:20 AM"],
+          ["1st hour", "8:20 AM", "9:00 AM"],
+          ["2nd hour", "9:03 AM", "9:47 AM"],
+          ["3rd hour", "9:50 AM", "10:30 AM"],
+          ["4th hour", "10:33 AM", "11:13 AM"],
+          ["LUNCH", "11:13 AM", "11:43 AM"],
+          ["5th hour", "11:46 AM", "12:26 PM"],
+          ["6th hour", "12:29 PM", "1:09 PM"],
+          ["Panther Pride", "1:12 PM", "1:34 PM"],
+          ["8th hour", "1:37 PM", "2:17 PM"],
+          ["9th hour", "2:20 PM", "3:00 PM"]
+        ],
+        8: [
+          ["Soft Start", "7:55 AM", "8:20 AM"],
+          ["1st hour", "8:20 AM", "9:00 AM"],
+          ["2nd hour", "9:03 AM", "9:47 AM"],
+          ["3rd hour", "9:50 AM", "10:30 AM"],
+          ["4th hour", "10:33 AM", "11:13 AM"],
+          ["5th hour", "11:16 AM", "11:56 AM"],
+          ["LUNCH", "11:56 AM", "12:26 PM"],
+          ["6th hour", "12:29 PM", "1:09 PM"],
+          ["Panther Pride", "1:12 PM", "1:34 PM"],
+          ["8th hour", "1:37 PM", "2:17 PM"],
+          ["9th hour", "2:20 PM", "3:00 PM"]
+        ]
+      },
+      sip: {
+        6: [
+          ["Soft Start", "7:55 AM", "8:20 AM"],
+          ["1st hour", "8:20 AM", "8:43 AM"], ["2nd hour", "8:46 AM", "9:12 AM"], ["3rd hour", "9:15 AM", "9:36 AM"],
+          ["4th hour", "9:39 AM", "10:00 AM"], ["5th hour", "10:03 AM", "10:24 AM"], ["6th hour", "10:27 AM", "10:48 AM"],
+          ["7th hour", "10:51 AM", "11:12 AM"], ["8th hour", "11:15 AM", "11:36 AM"], ["9th hour", "11:39 AM", "12:00 PM"]
+        ],
+        7: [
+          ["Soft Start", "7:55 AM", "8:20 AM"],
+          ["1st hour", "8:20 AM", "8:43 AM"], ["2nd hour", "8:46 AM", "9:12 AM"], ["3rd hour", "9:15 AM", "9:36 AM"],
+          ["4th hour", "9:39 AM", "10:00 AM"], ["5th hour", "10:03 AM", "10:24 AM"], ["6th hour", "10:27 AM", "10:48 AM"],
+          ["7th hour", "10:51 AM", "11:12 AM"], ["8th hour", "11:15 AM", "11:36 AM"], ["9th hour", "11:39 AM", "12:00 PM"]
+        ],
+        8: [
+          ["Soft Start", "7:55 AM", "8:20 AM"],
+          ["1st hour", "8:20 AM", "8:43 AM"], ["2nd hour", "8:46 AM", "9:12 AM"], ["3rd hour", "9:15 AM", "9:36 AM"],
+          ["4th hour", "9:39 AM", "10:00 AM"], ["5th hour", "10:03 AM", "10:24 AM"], ["6th hour", "10:27 AM", "10:48 AM"],
+          ["7th hour", "10:51 AM", "11:12 AM"], ["8th hour", "11:15 AM", "11:36 AM"], ["9th hour", "11:39 AM", "12:00 PM"]
+        ]
+      }
+    };
+
+    // ---------- UPDATE ----------
+    function update() {
+      if (document.activeElement?.classList?.contains("editable")) return;
+
+      const now = nowTime();
+      const schedule = schedules[dayType][grade];
+      const scheduleList = document.getElementById("scheduleList");
+      const periodName = document.getElementById("periodName");
+      const countdown = document.getElementById("countdown");
+      const progress = document.getElementById("progress");
+
+      // ---------- FULL SCHOOL-DAY TIMER (8:20–3:30) ----------
+      const dayCountdown = document.getElementById("dayCountdown");
+      const dayProgress = document.getElementById("dayProgress");
+      const dayPeriodLabel = document.getElementById("dayPeriodLabel");
+
+      // School day: 8:20 AM – 3:30 PM (same local date as `now`)
+      const dayStart = new Date(now);
+      dayStart.setHours(8, 20, 0, 0); // 8:20 AM
+
+      const dayEnd = new Date(now);
+      dayEnd.setHours(15, 30, 0, 0); // 3:30 PM
+
+      const totalDayMs = dayEnd - dayStart;
+      let dayLabel = "School Day";
+      let dayText = "--:--";
+
+      if (now >= dayStart && now <= dayEnd) {
+        // During school day only: show timer
+        document.querySelector('.day-timer-block').style.display = '';
+        const elapsed = now - dayStart;
+        const left = dayEnd - now;
+        const mins = Math.floor(left / 60000);
+        const secs = Math.floor((left % 60000) / 1000).toString().padStart(2, "0");
+
+        dayText = `${mins}:${secs}`;
+        dayProgress.style.width = `${(elapsed / totalDayMs) * 100}%`;
+        dayLabel = "School Day";
+      } else {
+        // Before or after school: hide the block
+        document.querySelector('.day-timer-block').style.display = 'none';
+      }
+
+      // Apply text and auto-size for the day timer
+      dayCountdown.textContent = dayText;
+      // Slightly smaller base than main countdown, shrink if long
+      if (dayText.length > 5) {
+        dayCountdown.style.fontSize = "64px";
+      } else {
+        dayCountdown.style.fontSize = "72px";
+      }
+      dayPeriodLabel.textContent = dayLabel;
+
+      // ---------- PERIOD / PASSING-TIME LOGIC (existing behavior) ----------
+
+      scheduleList.innerHTML = "";
+      let active = false;
+
+      // ---------- 9TH HOUR SHIFT ----------
+      // If the last period is still "9th hour" (no custom name) AND every other
+      // period has a custom name, shift all displayed names up by one and label
+      // slot 0 "Soft Start".
+      const sourceDay = (dayType === "wednesday" || dayType === "sip") ? "regular" : dayType;
+      const lastIdx = schedule.length - 1;
+      const lastKey = `${sourceDay}-${grade}-${lastIdx}`;
+      const lastNameRaw = customNames[lastKey] ?? schedule[lastIdx][0];
+      const allOthersCustom = lastIdx > 0 && Array.from({ length: lastIdx }, (_, i) => {
+        const k = `${sourceDay}-${grade}-${i}`;
+        return customNames[k] !== undefined && customNames[k] !== schedule[i][0];
+      }).every(Boolean);
+      const useShift = lastNameRaw.trim().toLowerCase() === "9th hour" && allOthersCustom;
+
+      function getDisplayName(i) {
+        if (useShift) {
+          if (i === 0) return "Soft Start";
+          const k = `${sourceDay}-${grade}-${i - 1}`;
+          return customNames[k] ?? schedule[i - 1][0];
+        }
+        const k = `${sourceDay}-${grade}-${i}`;
+        return customNames[k] ?? schedule[i][0];
+      }
+
+      // Track previous and next periods around `now` for passing‑time logic
+      let lastEndedPeriod = null;    // { name, endDate, index }
+      let nextStartingPeriod = null; // { name, startDate, index }
+
+      schedule.forEach((p, i) => {
+        const start = parseTime(p[1], now);
+        const end = parseTime(p[2], now);
+
+        const key = `${sourceDay}-${grade}-${i}`;
+        const name = getDisplayName(i);
+
+        const row = document.createElement("div");
+        row.className = "schedule-row";
+
+        const indexEl = document.createElement("span");
+        indexEl.className = "row-index";
+        indexEl.textContent = String(i).padStart(2, "0");
+
+        const nameEl = document.createElement("span");
+        nameEl.className = "row-name";
+
+        const editable = document.createElement("span");
+        editable.className = "editable";
+        editable.contentEditable = "true";
+        editable.textContent = name;
+        editable.onblur = e => {
+          customNames[key] = e.target.textContent.trim() || p[0];
+          save("periodNames", customNames);
+          update();
+        };
+
+        nameEl.appendChild(editable);
+
+        const timeEl = document.createElement("span");
+        timeEl.className = "row-time";
+        timeEl.textContent = `${p[1]} – ${p[2]}`;
+
+        row.appendChild(indexEl);
+        row.appendChild(nameEl);
+        row.appendChild(timeEl);
+
+        // ------- IN‑PERIOD LOGIC -------
+        if (now >= start && now < end) {
+          const total = end - start;
+          const left = end - now;
+
+          periodName.innerHTML = `<span class="active-dot"></span>${name} — ends ${p[2]}`;
+          const mins = Math.floor(left / 60000);
+          const secs = Math.floor((left % 60000) / 1000).toString().padStart(2, "0");
+          const cs = Math.floor((left % 1000) / 10).toString().padStart(2, "0");
+          countdown.textContent = `${mins}:${secs}.${cs}`;
+          countdown.style.fontSize = "96px";
+          progress.style.width = ((total - left) / total * 100) + "%";
+
+          row.classList.add("active");
+          active = true;
+        }
+
+        // Track last period that has already ended
+        if (end <= now) {
+          if (!lastEndedPeriod || end > lastEndedPeriod.endDate) {
+            lastEndedPeriod = { name, endDate: end, index: i };
+          }
+        }
+
+        // Track next period that has not yet started
+        if (start > now) {
+          if (!nextStartingPeriod || start < nextStartingPeriod.startDate) {
+            nextStartingPeriod = { name, startDate: start, index: i };
+          }
+        }
+
+        scheduleList.appendChild(row);
+      });
+
+      // ------- PASSING PERIOD & NO‑SCHOOL LOGIC -------
+
+      if (!active) {
+        const realNow = nowTime();
+
+        // CASE 1: between two periods on the same school day → passing period
+        if (lastEndedPeriod && nextStartingPeriod) {
+          const passStart = lastEndedPeriod.endDate;
+          const passEnd = nextStartingPeriod.startDate;
+
+          if (realNow >= passStart && realNow < passEnd) {
+            document.getElementById('periodLabel').textContent = "Passing Period";
+
+            const left = passEnd - realNow;
+            const total = passEnd - passStart;
+
+            const mins = Math.floor(left / 60000);
+            const secs = Math.floor((left % 60000) / 1000).toString().padStart(2, "0");
+            const cs = Math.floor((left % 1000) / 10).toString().padStart(2, "0");
+
+            periodName.innerHTML = `<span class="active-dot"></span>Passing Period — next: ${nextStartingPeriod.name} at ${schedule[nextStartingPeriod.index][1]}`;
+            countdown.textContent = `${mins}:${secs}.${cs}`;
+            countdown.style.fontSize = "96px";
+            progress.style.width = ((total - left) / total * 100) + "%";
+
+            const rows = document.querySelectorAll('.schedule-row');
+            if (rows[nextStartingPeriod.index]) {
+              rows[nextStartingPeriod.index].classList.add('active');
+            }
+
+            if (admin) {
+              document.getElementById("adminInfo").textContent += `\nmode: passing-period`;
+            }
+
+            return; // Don’t fall through to “Next School Day”
+          }
+        }
+
+        // CASE 2: outside all periods for today → Next School Day logic
+        document.getElementById('periodLabel').textContent = "Next School Day";
+        periodName.innerHTML = `<span class="no-active-dot"></span>${useShift ? 'Soft Start' : 'Soft Start'}`;
+        progress.style.width = "0%";
+
+        let nextStart = new Date(realNow);
+        nextStart.setHours(7, 55, 0, 0); // Soft Start
+
+        if (realNow >= nextStart) {
+          nextStart.setDate(nextStart.getDate() + 1);
+        }
+        while (nextStart.getDay() === 0 || nextStart.getDay() === 6) {
+          nextStart.setDate(nextStart.getDate() + 1);
+        }
+
+        const diff = nextStart - realNow;
+        const totalMins = Math.floor(diff / 60000);
+        const days = Math.floor(totalMins / 1440);
+        const hrs = Math.floor((totalMins % 1440) / 60);
+        const mins = totalMins % 60;
+        const secs = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
+
+        let timeStr = '';
+        if (days > 0) timeStr += `${days.toString().padStart(2, '0')}:`;
+        if (hrs > 0 || days > 0) timeStr += `${hrs.toString().padStart(2, '0')}:`;
+        timeStr += `${mins.toString().padStart(2, '0')}:${secs}`;
+
+        countdown.style.fontSize = timeStr.length > 5 ? "64px" : "96px";
+        countdown.textContent = timeStr;
+
+        if (admin) {
+          document.getElementById("adminInfo").textContent += `\nmode: next-school-day`;
+        }
+      } else {
+        document.getElementById('periodLabel').textContent = "Current Period";
+        countdown.style.fontSize = "96px";
+
+        if (admin) {
+          document.getElementById("adminInfo").textContent += `\nmode: in-period`;
+        }
+      }
+    }
+
+    // ---------- INIT ----------
+    const gradeSelect = document.getElementById("grade");
+    const daySelect = document.getElementById("dayType");
+    const offsetInput = document.getElementById("timeOffset");
+    const useadminCheckbox = document.getElementById("useadminTimer");
+    const adminTimeInput = document.getElementById("adminTime");
+
+    const today = new Date().getDay();
+    dayType = (today === 3) ? "wednesday" : "regular";
+    daySelect.value = dayType;
+    gradeSelect.value = grade;
+    offsetInput.value = timeOffset;
+    useadminCheckbox.checked = useadminTimer;
+
+    gradeSelect.onchange = () => { grade = gradeSelect.value; save("grade", grade); update(); };
+    daySelect.onchange = () => { dayType = daySelect.value; save("dayType", dayType); update(); };
+    offsetInput.oninput = () => { timeOffset = parseFloat(offsetInput.value) || 0; save("timeOffset", timeOffset); update(); };
+    useadminCheckbox.onchange = () => { useadminTimer = useadminCheckbox.checked; save("useadminTimer", useadminTimer); update(); };
+
+    if (admin) {
+      document.getElementById("adminPanel").style.display = "block";
+      adminTimeInput.value = adminTimeValue || "";
+      adminTimeInput.oninput = () => { adminTimeValue = adminTimeInput.value || null; save("adminTime", adminTimeValue); update(); };
+      document.getElementById("adminMs").oninput = () => { update(); };
+      document.getElementById("clearadmin").onclick = () => { adminTimeValue = null; save("adminTime", null); adminTimeInput.value = ""; document.getElementById("adminMs").value = 0; update(); };
+    }
+
+    setInterval(update, 1);
+    update();
+
+    // ---------- ACCENT COLOR PICKERS ----------
+    const DEFAULT_ACCENT1 = '#00e5c8';
+    const DEFAULT_ACCENT2 = '#35aeff';
+    const accentPicker1 = document.getElementById('accentPicker1');
+    const accentPicker2 = document.getElementById('accentPicker2');
+    const accentHex1 = document.getElementById('accentHex1');
+    const accentHex2 = document.getElementById('accentHex2');
+
+    function applyAccent(varName, hex, picker, hexLabel) {
+      document.documentElement.style.setProperty(varName, hex);
+      picker.value = hex;
+      hexLabel.textContent = hex.toUpperCase();
+    }
+
+    // Load saved colors
+    const savedAccent1 = load('accentColor1', DEFAULT_ACCENT1);
+    const savedAccent2 = load('accentColor2', DEFAULT_ACCENT2);
+    applyAccent('--accent', savedAccent1, accentPicker1, accentHex1);
+    applyAccent('--accent2', savedAccent2, accentPicker2, accentHex2);
+
+    accentPicker1.addEventListener('input', e => {
+      applyAccent('--accent', e.target.value, accentPicker1, accentHex1);
+      save('accentColor1', e.target.value);
+    });
+    accentPicker2.addEventListener('input', e => {
+      applyAccent('--accent2', e.target.value, accentPicker2, accentHex2);
+      save('accentColor2', e.target.value);
+    });
+
+    document.document.getElementById('resetAccent1').addEventListener('click', () => {
+      applyAccent('--accent', DEFAULT_ACCENT1, accentPicker1, accentHex1);
+      save('accentColor1', DEFAULT_ACCENT1);
+    });
+    document.getElementById('resetAccent2').addEventListener('click', () => {
+      applyAccent('--accent2', DEFAULT_ACCENT2, accentPicker2, accentHex2);
+      save('accentColor2', DEFAULT_ACCENT2);
+    });
+  </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"3f55a9ca7bf64cc292c3dcd9868b70c6","r":1,"server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+
+</html>

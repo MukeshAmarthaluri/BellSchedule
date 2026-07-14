@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bell Schedule - Mobile</title>
+
+<link rel="icon" type="image/png" href="../favicon.png">
+
+<style>
+:root {
+  --accent: #1d4ed8;
+  --accent2: cyan;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+  background: #0f172a;
+  color: white;
+  text-align: center;
+  padding: 10px;
+  overflow-y: scroll;
+}
+
+.timer {
+  font-size: 50px;
+  font-weight: 800;
+}
+
+.period {
+  font-size: 20px;
+  margin-bottom: 10px;
+}
+
+select, input[type="time"], input[type="number"], button {
+  padding: 6px;
+  font-size: 14px;
+  margin: 4px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: white;
+}
+
+.progress-container {
+  width: 90%;
+  height: 18px;
+  background: #1e293b;
+  border-radius: 10px;
+  margin: 15px auto;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(to right, var(--accent), var(--accent2));
+  transition: width 1s linear;
+}
+
+.schedule {
+  max-width: 520px;
+  margin: 20px auto;
+  text-align: center;
+}
+
+.schedule div {
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.active {
+  background: var(--accent);
+}
+
+.editable {
+  cursor: text;
+  border-bottom: 1px dashed rgba(255,255,255,0.5);
+}
+
+.editable:focus {
+  outline: none;
+  background: rgba(255,255,255,0.15);
+}
+
+.admin {
+  background: #020617;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 10px;
+  margin: 20px auto;
+  max-width: 520px;
+  font-family: monospace;
+  font-size: 12px;
+  text-align: left;
+}
+
+.version {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #64748b;
+  font-family: monospace;
+}
+
+.made-by {
+  font-size: 12px;
+  color: #64748b;
+}
+
+a {
+  color: #64748b;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+/* Color Pickers */
+.offset-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px auto;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.offset-toggle input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.color-controls {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 15px auto;
+}
+.color-picker-wrapper {
+  background: #1e293b;
+  padding: 6px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.color-picker-wrapper input[type="color"] {
+  border: none;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  margin: 0;
+}
+
+.day-timer-block {
+  background: #1e293b;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 10px auto;
+  max-width: 520px;
+  text-align: center;
+}
+
+.day-timer-label {
+  font-size: 11px;
+  color: #64748b;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.day-timer-countdown {
+  font-size: 36px;
+  font-weight: 800;
+
+}
+</style>
+</head>
+
+<body>
+
+<h1 style="margin: 10px 0;">Bell Schedule</h1>
+
+<div>
+  <select id="dayType">
+    <option value="regular">Regular</option>
+    <option value="wednesday">Wednesday</option>
+    <option value="sip">SIP Day</option>
+  </select>
+
+  <select id="grade">
+    <option value="6">6th Grade</option>
+    <option value="7">7th Grade</option>
+    <option value="8">8th Grade</option>
+  </select>
+  </div>
+Offset (seconds):
+<input type="number" id="timeOffset" step="0.1" value="3.6">
+
+<label class="offset-toggle">
+  <input type="checkbox" id="hideCentis">
+  <span>Hide centiseconds</span>
+</label>
+
+</div>
+</div>
+<div style="max-width: 520px; margin: 15px auto; padding: 12px; background: #1e293b; border-radius: 8px; font-size: 14px; text-align: left; line-height: 1.5;">
+      <strong>ℹ️ Offset</strong> — adjusts when the period ends by the given seconds. A value of 3.6s is the default. If
+      incorrect, email
+      <span class="email-link" onclick="copyEmail()" id="copyEmailInfo">support@hackabot4stem.com</span>.
+</div>
+
+<div class="color-controls">
+  <div class="color-picker-wrapper">
+    <input type="color" id="accentPicker1" value="#1d4ed8">
+    <span>Accent 1</span>
+    <button class="color-reset-btn" id="resetAccent1">Reset Color</button>
+  </div>
+  <div class="color-picker-wrapper">
+    <input type="color" id="accentPicker2" value="#00ffff">
+    <span>Accent 2</span>
+    <button class="color-reset-btn" id="resetAccent2">Reset Color</button>
+  </div>
+</div>
+
+<div id="periodName" class="period">Loading…</div>
+<div id="countdown" class="timer">--:--</div>
+
+<div class="progress-container">
+  <div id="progress" class="progress-bar"></div>
+</div>
+
+<!-- Full Day Timer -->
+<div class="day-timer-block">
+  <div class="day-timer-label" id="dayPeriodLabel">School Day</div>
+  <div id="dayCountdown" class="day-timer-countdown">--:--</div>
+  <div class="progress-container" style="margin: 8px auto 0;">
+    <div id="dayProgress" class="progress-bar"></div>
+  </div>
+</div>
+
+<div id="scheduleList" class="schedule"></div>
+
+<div id="adminPanel" class="admin" style="display:none">
+  <label>
+    <input type="checkbox" id="useAdminTimer"> Use Admin Timer
+  </label>
+  <br>
+  admin time:
+  <input type="time" id="adminTime" step="1">
+  <button id="clearadmin">Reset</button>
+  <pre id="adminInfo"></pre>
+</div>
+
+<script>
+// ---------- admin ----------
+const admin = new URLSearchParams(location.search).get("admin") === "1";
+
+// ---------- COOKIE STORAGE ----------
+function setCookie(name, value, days = 365) {
+  const expires = new Date();
+  expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
+  document.cookie = `${name}=${encodeURIComponent(JSON.stringify(value))};expires=${expires.toUTCString()};path=/;SameSite=Lax`;
+}
+
+function getCookie(name, defaultValue) {
+  const nameEQ = name + "=";
+  const cookies = document.cookie.split(';');
+  for (let i = 0; i < cookies.length; i++) {
+    let cookie = cookies[i].trim();
+    if (cookie.indexOf(nameEQ) === 0) {
+      try {
+        return JSON.parse(decodeURIComponent(cookie.substring(nameEQ.length)));
+      } catch (e) {
+        return defaultValue;
+      }
+    }
+  }
+  return defaultValue;
+}
+
+const load = (k, d) => getCookie(k, d);
+const save = (k, v) => setCookie(k, v);
+
+// ---------- v106 RESET ----------
+if (getCookie("v106", null) === false || getCookie("v106", null) === "false") {
+  setCookie("timeOffset", 3.6);
+  
+  let names = getCookie("periodNames", {});
+  delete names["regular-6-0"];
+  delete names["regular-7-0"];
+  delete names["regular-8-0"];
+  setCookie("periodNames", names);
+  
+  setCookie("v106", true);
+}
+
+// ---------- STATE ----------
+let grade = load("grade", "7");
+let dayType = load("dayType", "regular");
+let customNames = load("periodNames", {});
+let adminTimeValue = load("adminTime", null);
+let useAdminTimer = load("useAdminTimer", false);
+let timeOffset = load("timeOffset", 3.6);
+let hideCentis = load("hideCentis", false);
+
+// ---------- ELEMENT REFS ----------
+const scheduleList = document.getElementById("scheduleList");
+const periodName = document.getElementById("periodName");
+const countdown = document.getElementById("countdown");
+const progress = document.getElementById("progress");
+const adminInfo = document.getElementById("adminInfo");
+
+// ---------- TIME ----------
+function parseTime(t, base) {
+  const [time, mod] = t.split(" ");
+  let [h, m] = time.split(":").map(Number);
+  if (mod === "PM" && h !== 12) h += 12;
+  if (mod === "AM" && h === 12) h = 0;
+  const d = new Date(base);
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+
+function nowTime() {
+  let d = new Date();
+  if (admin && useAdminTimer && adminTimeValue) {
+    const [h, m, s = 0] = adminTimeValue.split(":").map(Number);
+    d.setHours(h, m, s, 0);
+  }
+  d = new Date(d.getTime() - timeOffset * 1000);
+  return d;
+}
+
+// ---------- SCHEDULES ----------
+const schedules = {
+  regular: {
+    6: [
+      ["Doors Open", "7:55 AM", "8:20 AM"],
+      ["1st hour", "8:20 AM", "9:03 AM"],
+      ["2nd hour", "9:06 AM", "9:53 AM"],
+      ["3rd hour", "9:56 AM", "10:39 AM"],
+      ["LUNCH", "10:39 AM", "11:09 AM"],
+      ["4th hour", "11:12 AM", "11:55 AM"],
+      ["5th hour", "11:58 AM", "12:41 PM"],
+      ["6th hour", "12:44 PM", "1:27 PM"],
+      ["Panther Pride", "1:30 PM", "1:58 PM"],
+      ["8th hour", "2:01 PM", "2:44 PM"],
+      ["9th hour", "2:47 PM", "3:30 PM"]
+    ],
+    7: [
+      ["Doors Open", "7:55 AM", "8:20 AM"],
+      ["1st hour", "8:20 AM", "9:03 AM"],
+      ["2nd hour", "9:06 AM", "9:53 AM"],
+      ["3rd hour", "9:56 AM", "10:39 AM"],
+      ["4th hour", "10:42 AM", "11:25 AM"],
+      ["LUNCH", "11:25 AM", "11:55 AM"],
+      ["5th hour", "11:58 AM", "12:41 PM"],
+      ["6th hour", "12:44 PM", "1:27 PM"],
+      ["Panther Pride", "1:30 PM", "1:58 PM"],
+      ["8th hour", "2:01 PM", "2:44 PM"],
+      ["9th hour", "2:47 PM", "3:30 PM"]
+    ],
+    8: [
+      ["Doors Open", "7:55 AM", "8:20 AM"],
+      ["1st hour", "8:20 AM", "9:03 AM"],
+      ["2nd hour", "9:06 AM", "9:53 AM"],
+      ["3rd hour", "9:56 AM", "10:39 AM"],
+      ["4th hour", "10:42 AM", "11:25 AM"],
+      ["5th hour", "11:28 AM", "12:11 PM"],
+      ["LUNCH", "12:11 PM", "12:41 PM"],
+      ["6th hour", "12:44 PM", "1:27 PM"],
+      ["Panther Pride", "1:30 PM", "1:58 PM"],
+      ["8th hour", "2:01 PM", "2:44 PM"],
+      ["9th hour", "2:47 PM", "3:30 PM"]
+    ]
+  },
+  wednesday: {
+    6: [
+      ["Doors Open", "7:55 AM", "8:20 AM"],
+      ["1st hour", "8:20 AM", "9:00 AM"],
+      ["2nd hour", "9:03 AM", "9:47 AM"],
+      ["3rd hour", "9:50 AM", "10:30 AM"],
+      ["LUNCH", "10:30 AM", "11:00 AM"],
+      ["4th hour", "11:03 AM", "11:43 AM"],
+      ["5th hour", "11:46 AM", "12:26 PM"],
+      ["6th hour", "12:29 PM", "1:09 PM"],
+      ["Panther Pride", "1:12 PM", "1:34 PM"],
+      ["8th hour", "1:37 PM", "2:17 PM"],
+      ["9th hour", "2:20 PM", "3:00 PM"]
+    ],
+    7: [
+      ["Doors Open", "7:55 AM", "8:20 AM"],
+      ["1st hour", "8:20 AM", "9:00 AM"],
+      ["2nd hour", "9:03 AM", "9:47 AM"],
+      ["3rd hour", "9:50 AM", "10:30 AM"],
+      ["4th hour", "10:33 AM", "11:13 AM"],
+      ["LUNCH", "11:13 AM", "11:43 AM"],
+      ["5th hour", "11:46 AM", "12:26 PM"],
+      ["6th hour", "12:29 PM", "1:09 PM"],
+      ["Panther Pride", "1:12 PM", "1:34 PM"],
+      ["8th hour", "1:37 PM", "2:17 PM"],
+      ["9th hour", "2:20 PM", "3:00 PM"]
+    ],
+    8: [
+      ["Doors Open", "7:55 AM", "8:20 AM"],
+      ["1st hour", "8:20 AM", "9:00 AM"],
+      ["2nd hour", "9:03 AM", "9:47 AM"],
+      ["3rd hour", "9:50 AM", "10:30 AM"],
+      ["4th hour", "10:33 AM", "11:13 AM"],
+      ["5th hour", "11:16 AM", "11:56 AM"],
+      ["LUNCH", "11:56 AM", "12:26 PM"],
+      ["6th hour", "12:29 PM", "1:09 PM"],
+      ["Panther Pride", "1:12 PM", "1:34 PM"],
+      ["8th hour", "1:37 PM", "2:17 PM"],
+      ["9th hour", "2:20 PM", "3:00 PM"]
+    ]
+  },
+  sip: {
+    6: [
+      ["Doors Open", "7:55 AM", "8:20 AM"],
+      ["1st hour", "8:20 AM", "8:43 AM"], ["2nd hour", "8:46 AM", "9:12 AM"], ["3rd hour", "9:15 AM", "9:36 AM"],
+      ["4th hour", "9:39 AM", "10:00 AM"], ["5th hour", "10:03 AM", "10:24 AM"], ["6th hour", "10:27 AM", "10:48 AM"],
+      ["7th hour", "10:51 AM", "11:12 AM"], ["8th hour", "11:15 AM", "11:36 AM"], ["9th hour", "11:39 AM", "12:00 PM"]
+    ],
+    7: [
+      ["Doors Open", "7:55 AM", "8:20 AM"],
+      ["1st hour", "8:20 AM", "8:43 AM"], ["2nd hour", "8:46 AM", "9:12 AM"], ["3rd hour", "9:15 AM", "9:36 AM"],
+      ["4th hour", "9:39 AM", "10:00 AM"], ["5th hour", "10:03 AM", "10:24 AM"], ["6th hour", "10:27 AM", "10:48 AM"],
+      ["7th hour", "10:51 AM", "11:12 AM"], ["8th hour", "11:15 AM", "11:36 AM"], ["9th hour", "11:39 AM", "12:00 PM"]
+    ],
+    8: [
+      ["Doors Open", "7:55 AM", "8:20 AM"],
+      ["1st hour", "8:20 AM", "8:43 AM"], ["2nd hour", "8:46 AM", "9:12 AM"], ["3rd hour", "9:15 AM", "9:36 AM"],
+      ["4th hour", "9:39 AM", "10:00 AM"], ["5th hour", "10:03 AM", "10:24 AM"], ["6th hour", "10:27 AM", "10:48 AM"],
+      ["7th hour", "10:51 AM", "11:12 AM"], ["8th hour", "11:15 AM", "11:36 AM"], ["9th hour", "11:39 AM", "12:00 PM"]
+    ]
+  }
+};
+
+function formatDHMSC(ms, showPlus = false) {
+  const sign = ms < 0 ? -1 : 1;
+  ms = Math.abs(ms);
+
+  const totalSecs = Math.floor(ms / 1000);
+  const days = Math.floor(totalSecs / 86400);
+  const hours = Math.floor((totalSecs % 86400) / 3600);
+  const mins = Math.floor((totalSecs % 3600) / 60);
+  const secs = totalSecs % 60;
+
+  let parts = [];
+  if (days > 0) parts.push(days.toString().padStart(2, '0'));
+  if (days > 0 || hours > 0) parts.push(hours.toString().padStart(2, '0'));
+  parts.push(mins.toString().padStart(2, '0'));
+  parts.push(secs.toString().padStart(2, '0'));
+
+  let base = parts.join(':');
+
+  // Only add centiseconds if not hidden
+  if (!hideCentis) {
+    const centis = Math.floor((ms % 1000) / 10);
+    base += '.' + centis.toString().padStart(2, '0');
+  }
+
+  if (!showPlus) return base;
+  return sign < 0 ? `-${base}` : `+${base}`;
+}
+
+// ---------- UPDATE ----------
+function update() {
+  if (document.activeElement?.classList?.contains("editable")) return;
+
+  const now = nowTime();
+  const schedule = schedules[dayType][grade];
+  scheduleList.innerHTML = "";
+
+  let active = false;
+
+  // ---------- 9TH HOUR SHIFT ----------
+  const sourceDay = (dayType === "wednesday" || dayType === "sip") ? "regular" : dayType;
+  const lastIdx = schedule.length - 1;
+  const lastKey = `${sourceDay}-${grade}-${lastIdx}`;
+  const lastNameRaw = customNames[lastKey] ?? schedule[lastIdx][0];
+  const allOthersCustom = lastIdx > 0 && Array.from({length: lastIdx}, (_, i) => {
+    const k = `${sourceDay}-${grade}-${i}`;
+    return customNames[k] !== undefined && customNames[k] !== schedule[i][0];
+  }).every(Boolean);
+  const useShift = lastNameRaw.trim().toLowerCase() === "9th hour" && allOthersCustom;
+
+  const getDisplayName = (i) => {
+    if (useShift) {
+      if (i === 0) return "Soft Start";
+      const k = `${sourceDay}-${grade}-${i - 1}`;
+      return customNames[k] ?? schedule[i - 1][0];
+    }
+    const k = `${sourceDay}-${grade}-${i}`;
+    return customNames[k] ?? schedule[i][0];
+  };
+
+  // ---------- FULL SCHOOL-DAY TIMER (8:20–3:30) ----------
+  const dayCountdown = document.getElementById("dayCountdown");
+  const dayProgress = document.getElementById("dayProgress");
+  const dayPeriodLabel = document.getElementById("dayPeriodLabel");
+
+  const dayStart = new Date(now); dayStart.setHours(8, 20, 0, 0);
+  const dayEnd = new Date(now); dayEnd.setHours(15, 30, 0, 0);
+  const totalDayMs = dayEnd - dayStart;
+
+  if (now < dayStart) {
+    const diff = dayStart - now; // time until school day starts
+    dayCountdown.textContent = formatDHMSC(diff, false);
+    dayProgress.style.width = "0%";
+    dayPeriodLabel.textContent = "Before School";
+  } else if (now <= dayEnd) {
+    const elapsed = now - dayStart;
+    const left = dayEnd - now; // time until school day ends
+    dayCountdown.textContent = formatDHMSC(left, false);
+    dayProgress.style.width = `${(elapsed / totalDayMs) * 100}%`;
+    dayPeriodLabel.textContent = "School Day";
+  } else {
+    const diff = now - dayEnd; // time since school day ended
+    dayCountdown.textContent = formatDHMSC(diff, true);
+    dayProgress.style.width = "100%";
+    dayPeriodLabel.textContent = "After School";
+  }
+
+  // ---------- PERIOD LOOP ----------
+  let lastEndedPeriod = null;
+  let nextStartingPeriod = null;
+
+  schedule.forEach((p, i) => {
+    const start = parseTime(p[1], now);
+    const end = parseTime(p[2], now);
+
+    const key = `${sourceDay}-${grade}-${i}`;
+    const name = getDisplayName(i);
+
+    const row = document.createElement("div");
+    row.innerHTML = `<span class="editable" contenteditable="true">${name}</span>: ${p[1]} to ${p[2]}`;
+
+    row.querySelector(".editable").onblur = e => {
+      customNames[key] = e.target.textContent.trim() || p[0];
+      save("periodNames", customNames);
+      update();
+    };
+
+    if (now >= start && now < end) {
+      const total = end - start;
+      const left = end - now;
+
+      periodName.textContent = `${name} ends at ${p[2]}`;
+
+      const secsNum = Math.floor((left % 60000) / 1000);
+      const secs = secsNum.toString().padStart(2, "0");
+      let text;
+      if (hideCentis) {
+        text = `${Math.floor(left/60000)}:${secs}`;
+      } else {
+        const cs = Math.floor((left % 1000) / 10).toString().padStart(2, "0");
+        text = `${Math.floor(left/60000)}:${secs}.${cs}`;
+      }
+      countdown.textContent = text;
+      countdown.style.fontSize = text.length > 5 ? "40px" : "50px";
+      progress.style.width = ((total-left)/total*100)+"%";
+
+      row.classList.add("active");
+      active = true;
+    }
+
+    if (end <= now) {
+      if (!lastEndedPeriod || end > lastEndedPeriod.endDate)
+        lastEndedPeriod = { name, endDate: end, index: i };
+    }
+    if (start > now) {
+      if (!nextStartingPeriod || start < nextStartingPeriod.startDate)
+        nextStartingPeriod = { name, startDate: start, index: i };
+    }
+
+    scheduleList.appendChild(row);
+  });
+
+  if (!active) {
+    const realNow = nowTime();
+
+    // Passing period
+    if (lastEndedPeriod && nextStartingPeriod) {
+      const passStart = lastEndedPeriod.endDate;
+      const passEnd = nextStartingPeriod.startDate;
+      if (realNow >= passStart && realNow < passEnd) {
+        periodName.textContent = `Passing — next: ${nextStartingPeriod.name} at ${schedule[nextStartingPeriod.index][1]}`;
+        const left = passEnd - realNow;
+        const total = passEnd - passStart;
+        const passSecsNum = Math.floor((left % 60000) / 1000);
+        const passSecs = passSecsNum.toString().padStart(2, "0");
+        let passText;
+        if (hideCentis) {
+          passText = `${Math.floor(left/60000)}:${passSecs}`;
+        } else {
+          const passCs = Math.floor((left % 1000) / 10).toString().padStart(2, "0");
+          passText = `${Math.floor(left/60000)}:${passSecs}.${passCs}`;
+        }
+        countdown.textContent = passText;
+        countdown.style.fontSize = passText.length > 5 ? "40px" : "50px";
+        progress.style.width = ((total-left)/total*100)+"%";
+        const rows = document.querySelectorAll('#scheduleList div');
+        if (rows[nextStartingPeriod.index]) rows[nextStartingPeriod.index].classList.add('active');
+        return;
+      }
+    }
+
+    // Next school day
+    periodName.textContent = useShift ? "Soft Start" : "Doors Open";
+    progress.style.width = "0%";
+
+    let nextStart = new Date(realNow);
+    nextStart.setHours(7, 55, 0, 0);
+    if (realNow >= nextStart) nextStart.setDate(nextStart.getDate() + 1);
+    while (nextStart.getDay() === 0 || nextStart.getDay() === 6) nextStart.setDate(nextStart.getDate() + 1);
+
+    const diff = nextStart - realNow;
+    const totalMins = Math.floor(diff / 60000);
+    const days = Math.floor(totalMins / 1440);
+    const hrs = Math.floor((totalMins % 1440) / 60);
+    const mins = totalMins % 60;
+    const secs = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
+
+    let timeStr = '';
+    if (days > 0) timeStr += `${days.toString().padStart(2, '0')}:`;
+    if (hrs > 0 || days > 0) timeStr += `${hrs.toString().padStart(2, '0')}:`;
+    timeStr += `${mins.toString().padStart(2, '0')}:${secs}`;
+
+    countdown.style.fontSize = timeStr.length > 5 ? "36px" : "50px";
+    countdown.textContent = timeStr;
+  } else {
+    countdown.style.fontSize = "50px";
+  }
+
+  if (admin) {
+    adminInfo.textContent =
+`dayType: ${dayType}
+grade: ${grade}
+now: ${now.toLocaleTimeString()}
+useAdminTimer: ${useAdminTimer}`;
+  }
+}
+
+// ---------- INIT ----------
+const gradeSelect = document.getElementById("grade");
+const daySelect = document.getElementById("dayType");
+const useAdminCheckbox = document.getElementById("useAdminTimer");
+const adminTimeInput = document.getElementById("adminTime");
+const hideCentisCheckbox = document.getElementById("hideCentis");
+
+const today = new Date().getDay();
+dayType = (today === 3) ? "wednesday" : "regular"; // Wednesday = 3
+daySelect.value = dayType;
+gradeSelect.value = grade;
+useAdminCheckbox.checked = useAdminTimer;
+hideCentisCheckbox.checked = hideCentis;
+
+gradeSelect.onchange = () => { grade = gradeSelect.value; save("grade", grade); update(); };
+daySelect.onchange = () => { dayType = daySelect.value; save("dayType", dayType); update(); };
+useAdminCheckbox.onchange = () => { useAdminTimer = useAdminCheckbox.checked; save("useAdminTimer", useAdminTimer); update(); };
+hideCentisCheckbox.onchange = () => { hideCentis = hideCentisCheckbox.checked; save("hideCentis", hideCentis); update(); };
+
+if (admin) {
+  adminPanel.style.display = "block";
+  adminTimeInput.value = adminTimeValue || "";
+  adminTimeInput.oninput = () => { adminTimeValue = adminTimeInput.value || null; save("adminTime", adminTimeValue); update(); };
+  document.getElementById("clearadmin").onclick = () => { adminTimeValue = null; save("adminTime", null); adminTimeInput.value = ""; update(); };
+}
+
+setInterval(update, 1);
+update();
+
+// Color pickers logic
+const DEFAULT_ACCENT1 = '#1d4ed8';
+const DEFAULT_ACCENT2 = '#00ffff';
+const accentPicker1 = document.getElementById('accentPicker1');
+const accentPicker2 = document.getElementById('accentPicker2');
+
+function applyAccent(varName, hex, picker) {
+  document.documentElement.style.setProperty(varName, hex);
+  picker.value = hex;
+}
+
+const savedAccent1 = load('accentColor1', '#1d4ed8');
+const savedAccent2 = load('accentColor2', 'cyan');
+applyAccent('--accent', savedAccent1, accentPicker1);
+applyAccent('--accent2', savedAccent2, accentPicker2);
+
+accentPicker1.addEventListener('input', e => {
+  applyAccent('--accent', e.target.value, accentPicker1);
+  save('accentColor1', e.target.value);
+});
+accentPicker2.addEventListener('input', e => {
+  applyAccent('--accent2', e.target.value, accentPicker2);
+  save('accentColor2', e.target.value);
+});
+</script>
+
+<div style="margin-top: 30px; font-size: 14px; color: #aaa;">
+  <div style="margin-bottom: 5px;">
+    <a href="/" style="margin-right: 10px;">Home</a>
+    <a href="/countdown/" style="margin-right: 10px;">Countdown</a>
+    <a href="/" class="contact-link" style="margin-right: 10px;">Main Theme</a>
+    <a href="/archives/">Archives</a>
+  </div>
+  Contact: 
+  <span id="copyEmail" 
+        style="color: var(--accent); cursor: pointer; text-decoration: none;"
+        onclick="copyEmail()">
+    support@hackabot4stem.com
+  </span>
+</div>
+
+<div id="toast" style="
+     display: none;
+     min-width: 200px;
+     background-color: var(--accent);
+     color: white;
+     text-align: center;
+     border-radius: 8px;
+     padding: 10px;
+     position: fixed;
+     z-index: 9999;
+     left: 50%;
+     transform: translateX(-50%);
+     top: 20px;
+     font-size: 14px;">
+  Email copied!
+</div>
+
+<div class="version">v1.07</div>
+<div class="made-by">Made by Mukesh</div>
+
+<script>
+function copyEmail() {
+  const email = 'support@hackabot4stem.com';
+  
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(email).then(() => {
+      showToast();
+    }).catch(() => {
+      fallbackCopy(email);
+    });
+  } else {
+    fallbackCopy(email);
+  }
+}
+
+function fallbackCopy(text) {
+  const textArea = document.createElement('textarea');
+  textArea.value = text;
+  Object.assign(textArea.style, { position: 'fixed', top: 0, left: 0, width: '2em', height: '2em', padding: 0, border: 'none', outline: 'none', boxShadow: 'none', background: 'transparent' });
+  document.body.appendChild(textArea);
+  textArea.focus();
+  textArea.select();
+  try {
+    if (document.execCommand('copy')) showToast();
+  } catch (err) {}
+  document.body.removeChild(textArea);
+}
+
+function showToast() {
+  const toast = document.getElementById('toast');
+  toast.style.display = 'block';
+  setTimeout(() => { toast.style.display = 'none'; }, 2000);
+}
+document.getElementById('resetAccent1').addEventListener('click', () => {
+  applyAccent('--accent', DEFAULT_ACCENT1, accentPicker1);
+  save('accentColor1', DEFAULT_ACCENT1);
+});
+
+document.getElementById('resetAccent2').addEventListener('click', () => {
+  applyAccent('--accent2', DEFAULT_ACCENT2, accentPicker2);
+  save('accentColor2', DEFAULT_ACCENT2);
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bell Schedule</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #080c0e;
+    --surface: #0d1417;
+    --surface2: #111920;
+    --border: #1e2d35;
+    --accent: #00e5c8;
+    --accent2: #35aeff;
+    --text: #e8f4f0;
+    --muted: #4a6570;
+    --active-bg: color-mix(in srgb, var(--accent) 8%, transparent);
+    --active-border: color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--accent) 3%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--accent) 3%, transparent) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 36px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+  }
+
+  .header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .header-sub {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .select-wrapper {
+    position: relative;
+    flex: 1;
+    min-width: 130px;
+  }
+
+  .select-wrapper::after {
+    content: '▾';
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--accent);
+    pointer-events: none;
+    font-size: 12px;
+  }
+
+  select {
+    width: 100%;
+    appearance: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 10px 28px 10px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: border-color 0.2s;
+  }
+
+  select:focus { outline: none; border-color: var(--accent); }
+  select:hover { border-color: var(--accent); }
+  select option { background: var(--surface); }
+
+  .offset-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  input[type="number"] {
+    background: transparent;
+    border: none;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    width: 50px;
+    text-align: center;
+    padding: 0;
+  }
+
+  input[type="number"]:focus { outline: none; }
+
+  /* Timer block */
+  .timer-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px 28px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .timer-block::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(to right, transparent, var(--accent), transparent);
+    opacity: 0.6;
+  }
+
+  .period-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .period-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--text);
+    margin-bottom: 20px;
+    min-height: 34px;
+  }
+
+  .countdown {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 96px;
+    letter-spacing: 6px;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 24px;
+    text-shadow: 0 0 40px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  /* Progress */
+  .progress-track {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(to right, var(--accent), var(--accent2));
+
+    border-radius: 2px;
+    position: relative;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    background: var(--accent2);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent2);
+  }
+
+  /* Schedule list */
+  .schedule-table {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .schedule-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    transition: background 0.15s;
+    font-size: 12px;
+  }
+
+  .schedule-row:last-child { border-bottom: none; }
+  .schedule-row:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+
+  .schedule-row.active {
+    background: var(--active-bg);
+    border-left: 3px solid var(--accent);
+    padding-left: 15px;
+  }
+
+  .row-index {
+    font-size: 10px;
+    color: var(--muted);
+    min-width: 20px;
+    letter-spacing: 1px;
+  }
+
+  .row-name {
+    flex: 1;
+    color: var(--text);
+    letter-spacing: 1px;
+  }
+
+  .schedule-row.active .row-name {
+    color: var(--accent);
+  }
+
+  .editable {
+    cursor: text;
+    border-bottom: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .editable::after {
+    content: ' ✎';
+    font-size: 9px;
+    color: color-mix(in srgb, var(--accent) 45%, transparent);
+    vertical-align: middle;
+  }
+
+  .editable:hover {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    border-bottom-color: var(--accent);
+  }
+
+  .editable:focus {
+    outline: none;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    border-bottom: 1px solid var(--accent);
+    border-radius: 3px;
+  }
+
+  .editable:focus::after {
+    display: none;
+  }
+
+  .schedule-row.active .editable {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border-bottom-color: var(--accent);
+  }
+
+  .row-time {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  .schedule-row.active .row-time { color: color-mix(in srgb, var(--accent) 60%, transparent); }
+
+  /* Info box */
+  .info-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 20px;
+    letter-spacing: 0.5px;
+  }
+
+  .info-box strong { color: var(--text); }
+  .email-link {
+    color: var(--accent);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  .email-link:hover { text-decoration-color: var(--accent); }
+
+  /* Debug */
+  .debug {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-top: 20px;
+    font-size: 12px;
+  }
+
+  .debug label { color: var(--muted); cursor: pointer; }
+  .debug input[type="checkbox"] { accent-color: var(--accent); }
+  .debug input[type="time"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 4px;
+    margin: 8px 4px;
+  }
+
+  .debug button {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+  .debug button:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  pre#debugInfo {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* Footer */
+  .footer {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: linear-gradient(transparent, var(--bg) 60%);
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    pointer-events: none;
+  }
+
+  .footer > * { pointer-events: all; }
+
+  .contact-link {
+    color: var(--accent);
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .contact-link:hover { text-decoration: underline; }
+
+  /* Toast */
+  #toast {
+    display: none;
+    background: var(--accent);
+    color: var(--bg);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    padding: 10px 20px;
+    border-radius: 6px;
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+  }
+
+  /* Pulse animation for active period */
+  @keyframes pulse-border {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+
+  .schedule-row.active {
+    animation: none;
+  }
+
+  .no-active-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--muted);
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+
+  .active-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: middle;
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse-border 2s infinite;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Bell Schedule</h1>
+    <span class="header-sub">Dunlap Middle School</span>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="select-wrapper">
+      <select id="dayType">
+        <option value="regular">Regular Day</option>
+        <option value="wednesday">Wednesday</option>
+        <option value="sip">SIP Day</option>
+      </select>
+    </div>
+    <div class="select-wrapper">
+      <select id="grade">
+        <option value="6">6th Grade</option>
+        <option value="7">7th Grade</option>
+        <option value="8">8th Grade</option>
+      </select>
+    </div>
+    <div class="offset-wrapper">
+      OFFSET
+      <input type="number" id="timeOffset" step="0.5" value="0.5">
+      s
+    </div>
+  </div>
+
+  <!-- Info box -->
+  <div class="info-box">
+    <strong>ℹ️ Offset</strong> — adjusts when the period ends by the given seconds. A value of 3.5s is the default. If incorrect, email
+    <span class="email-link" onclick="copyEmail()" id="copyEmailInfo">support@hackabot4stem.com</span>.
+  </div>
+
+  <!-- Timer Block -->
+  <div class="timer-block">
+    <div class="period-label">Current Period</div>
+    <div id="periodName" class="period-name">Loading…</div>
+    <div id="countdown" class="countdown">--:--</div>
+    <div class="progress-track">
+      <div id="progress" class="progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- Schedule Table -->
+  <div id="scheduleList" class="schedule-table"></div>
+
+  <!-- Debug Panel -->
+  <div id="debugPanel" class="debug" style="display:none">
+    <label><input type="checkbox" id="useDebugTimer"> Use Debug Timer</label><br>
+    Debug time: <input type="time" id="debugTime" step="1"> . <input type="number" id="debugMs" min="0" max="999" step="1" value="0" style="width:52px"> ms
+    <button id="clearDebug">Reset</button>
+    <pre id="debugInfo"></pre>
+  </div>
+
+</div><!-- /container -->
+
+<!-- Footer -->
+<div class="footer">
+  <span>Made by Mukesh</span>
+  <span>
+    <span class="contact-link" onclick="copyEmail()" id="copyEmail">support@hackabot4stem.com</span>
+    &nbsp;·&nbsp; v1.04
+  </span>
+</div>
+
+<!-- Toast -->
+<div id="toast">EMAIL COPIED</div>
+
+<script>
+// ---------- DEBUG ----------
+const DEBUG = new URLSearchParams(location.search).get("debug") === "1";
+
+// ---------- COOKIE STORAGE ----------
+function setCookie(name, value, days = 365) {
+  const expires = new Date();
+  expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
+  document.cookie = `${name}=${encodeURIComponent(JSON.stringify(value))};expires=${expires.toUTCString()};path=/;SameSite=Lax`;
+}
+function getCookie(name, defaultValue) {
+  const nameEQ = name + "=";
+  const cookies = document.cookie.split(';');
+  for (let i = 0; i < cookies.length; i++) {
+    let cookie = cookies[i].trim();
+    if (cookie.indexOf(nameEQ) === 0) {
+      try { return JSON.parse(decodeURIComponent(cookie.substring(nameEQ.length))); }
+      catch (e) { return defaultValue; }
+    }
+  }
+  return defaultValue;
+}
+const load = (k, d) => getCookie(k, d);
+const save = (k, v) => setCookie(k, v);
+
+// ---------- v103 RESET ----------
+if (getCookie("v103", null) === false || getCookie("v103", null) === "false") {
+  setCookie("timeOffset", 3.5);
+  setCookie("v103", true);
+}
+
+// ---------- STATE ----------
+let grade = String(load("grade", "7"));
+if (!["6","7","8"].includes(grade)) grade = "7";
+let dayType = load("dayType", "regular");
+if (!["regular","wednesday","sip"].includes(dayType)) dayType = "regular";
+let customNames = load("periodNames", {});
+let debugTimeValue = load("debugTime", null);
+let timeOffset = load("timeOffset", 3.5);
+let useDebugTimer = load("useDebugTimer", false);
+
+// ---------- TIME ----------
+function parseTime(t, base) {
+  const [time, mod] = t.split(" ");
+  let [h, m] = time.split(":").map(Number);
+  if (mod === "PM" && h !== 12) h += 12;
+  if (mod === "AM" && h === 12) h = 0;
+  const d = new Date(base);
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+
+function nowTime() {
+  let d = new Date();
+  if (DEBUG && useDebugTimer && debugTimeValue) {
+    const [h, m, s = 0] = debugTimeValue.split(":").map(Number);
+    const ms = parseInt(document.getElementById("debugMs")?.value || 0);
+    d.setHours(h, m, s, ms);
+  }
+  d = new Date(d.getTime() - timeOffset * 1000);
+  return d;
+}
+
+// ---------- SCHEDULES ----------
+const schedules = {
+  regular: {
+    6: [
+      ["1st hour","8:20 AM","9:03 AM"],
+      ["2nd hour","9:06 AM","9:53 AM"],
+      ["3rd hour","9:56 AM","10:39 AM"],
+      ["LUNCH","10:39 AM","11:09 AM"],
+      ["4th hour","11:12 AM","11:55 AM"],
+      ["5th hour","11:58 AM","12:41 PM"],
+      ["6th hour","12:44 PM","1:27 PM"],
+      ["Panther Pride","1:30 PM","1:58 PM"],
+      ["8th hour","2:01 PM","2:44 PM"],
+      ["9th hour","2:47 PM","3:30 PM"]
+    ],
+    7: [
+      ["1st hour","8:20 AM","9:03 AM"],
+      ["2nd hour","9:06 AM","9:53 AM"],
+      ["3rd hour","9:56 AM","10:39 AM"],
+      ["4th hour","10:42 AM","11:25 AM"],
+      ["LUNCH","11:25 AM","11:55 AM"],
+      ["5th hour","11:58 AM","12:41 PM"],
+      ["6th hour","12:44 PM","1:27 PM"],
+      ["Panther Pride","1:30 PM","1:58 PM"],
+      ["8th hour","2:01 PM","2:44 PM"],
+      ["9th hour","2:47 PM","3:30 PM"]
+    ],
+    8: [
+      ["1st hour","8:20 AM","9:03 AM"],
+      ["2nd hour","9:06 AM","9:53 AM"],
+      ["3rd hour","9:56 AM","10:39 AM"],
+      ["4th hour","10:42 AM","11:25 AM"],
+      ["5th hour","11:28 AM","12:11 PM"],
+      ["LUNCH","12:11 PM","12:41 PM"],
+      ["6th hour","12:44 PM","1:27 PM"],
+      ["Panther Pride","1:30 PM","1:58 PM"],
+      ["8th hour","2:01 PM","2:44 PM"],
+      ["9th hour","2:47 PM","3:30 PM"]
+    ]
+  },
+  wednesday: {
+    6: [
+      ["1st hour","8:20 AM","9:00 AM"],
+      ["2nd hour","9:03 AM","9:47 AM"],
+      ["3rd hour","9:50 AM","10:30 AM"],
+      ["LUNCH","10:30 AM","11:00 AM"],
+      ["4th hour","11:03 AM","11:43 AM"],
+      ["5th hour","11:46 AM","12:26 PM"],
+      ["6th hour","12:29 PM","1:09 PM"],
+      ["Panther Pride","1:12 PM","1:34 PM"],
+      ["8th hour","1:37 PM","2:17 PM"],
+      ["9th hour","2:20 PM","3:00 PM"]
+    ],
+    7: [
+      ["Doors Open", "7:55 AM", "8:20 AM"],
+      ["1st hour", "8:20 AM", "9:00 AM"],
+      ["2nd hour", "9:03 AM", "9:47 AM"],
+      ["3rd hour", "9:50 AM", "10:30 AM"],
+      ["4th hour", "10:33 AM", "11:13 AM"],
+      ["LUNCH", "11:13 AM", "11:43 AM"],
+      ["5th hour", "11:46 AM", "12:26 PM"],
+      ["6th hour", "12:29 PM", "1:09 PM"],
+      ["Panther Pride", "1:12 PM", "1:34 PM"],
+      ["8th hour", "1:37 PM", "2:17 PM"],
+      ["9th hour", "2:20 PM", "3:00 PM"]
+    ],
+    8: [
+      ["1st hour","8:20 AM","9:00 AM"],
+      ["2nd hour","9:03 AM","9:47 AM"],
+      ["3rd hour","9:50 AM","10:30 AM"],
+      ["4th hour","10:33 AM","11:13 AM"],
+      ["5th hour","11:16 AM","11:56 AM"],
+      ["LUNCH","11:56 AM","12:26 PM"],
+      ["6th hour","12:29 PM","1:09 PM"],
+      ["Panther Pride","1:12 PM","1:34 PM"],
+      ["8th hour","1:37 PM","2:17 PM"],
+      ["9th hour","2:20 PM","3:00 PM"]
+    ]
+  },
+  sip: {
+    6: [
+      ["1st hour","8:20 AM","8:43 AM"],["2nd hour","8:46 AM","9:12 AM"],["3rd hour","9:15 AM","9:36 AM"],
+      ["4th hour","9:39 AM","10:00 AM"],["5th hour","10:03 AM","10:24 AM"],["6th hour","10:27 AM","10:48 AM"],
+      ["7th hour","10:51 AM","11:12 AM"],["8th hour","11:15 AM","11:36 AM"],["9th hour","11:39 AM","12:00 PM"]
+    ],
+    7: [
+      ["1st hour","8:20 AM","8:43 AM"],["2nd hour","8:46 AM","9:12 AM"],["3rd hour","9:15 AM","9:36 AM"],
+      ["4th hour","9:39 AM","10:00 AM"],["5th hour","10:03 AM","10:24 AM"],["6th hour","10:27 AM","10:48 AM"],
+      ["7th hour","10:51 AM","11:12 AM"],["8th hour","11:15 AM","11:36 AM"],["9th hour","11:39 AM","12:00 PM"]
+    ],
+    8: [
+      ["1st hour","8:20 AM","8:43 AM"],["2nd hour","8:46 AM","9:12 AM"],["3rd hour","9:15 AM","9:36 AM"],
+      ["4th hour","9:39 AM","10:00 AM"],["5th hour","10:03 AM","10:24 AM"],["6th hour","10:27 AM","10:48 AM"],
+      ["7th hour","10:51 AM","11:12 AM"],["8th hour","11:15 AM","11:36 AM"],["9th hour","11:39 AM","12:00 PM"]
+    ]
+  }
+};
+
+// ---------- UPDATE ----------
+function update() {
+  if (document.activeElement?.classList?.contains("editable")) return;
+
+  const now = nowTime();
+  const schedule = schedules[dayType]?.[+grade] ?? schedules["regular"][+grade];
+  const scheduleList = document.getElementById("scheduleList");
+  const periodName = document.getElementById("periodName");
+  const countdown = document.getElementById("countdown");
+  const progress = document.getElementById("progress");
+
+  scheduleList.innerHTML = "";
+  let active = false;
+
+  schedule.forEach((p, i) => {
+    const start = parseTime(p[1], now);
+    const end = parseTime(p[2], now);
+
+    const sourceDay = (dayType === "wednesday" || dayType === "sip") ? "regular" : dayType;
+    const key = `${sourceDay}-${grade}-${i}`;
+    const name = customNames[key] ?? p[0];
+
+    const row = document.createElement("div");
+    row.className = "schedule-row";
+
+    const indexEl = document.createElement("span");
+    indexEl.className = "row-index";
+    indexEl.textContent = String(i + 1).padStart(2, "0");
+
+    const nameEl = document.createElement("span");
+    nameEl.className = "row-name";
+
+    const editable = document.createElement("span");
+    editable.className = "editable";
+    editable.contentEditable = "true";
+    editable.textContent = name;
+    editable.onblur = e => {
+      customNames[key] = e.target.textContent.trim() || p[0];
+      save("periodNames", customNames);
+      update();
+    };
+
+    nameEl.appendChild(editable);
+
+    const timeEl = document.createElement("span");
+    timeEl.className = "row-time";
+    timeEl.textContent = `${p[1]} – ${p[2]}`;
+
+    row.appendChild(indexEl);
+    row.appendChild(nameEl);
+    row.appendChild(timeEl);
+
+    if (now >= start && now < end) {
+      const total = end - start;
+      const left = end - now;
+
+      periodName.innerHTML = `<span class="active-dot"></span>${name} — ends ${p[2]}`;
+      const mins = Math.floor(left/60000);
+      const secs = Math.floor((left%60000)/1000).toString().padStart(2,"0");
+      countdown.textContent = `${mins}:${secs}`;
+      progress.style.width = ((total - left) / total * 100) + "%";
+
+      row.classList.add("active");
+      active = true;
+    }
+
+    scheduleList.appendChild(row);
+  });
+
+  if (!active) {
+    periodName.innerHTML = `<span class="no-active-dot"></span>No Active Period`;
+    countdown.textContent = "--:--";
+    progress.style.width = "0%";
+  }
+
+  if (DEBUG) {
+    document.getElementById("debugInfo").textContent =
+`dayType: ${dayType}
+grade: ${grade}
+now: ${now.toLocaleTimeString()}
+offset: ${timeOffset}s
+useDebugTimer: ${useDebugTimer}`;
+  }
+}
+
+// ---------- INIT ----------
+const gradeSelect = document.getElementById("grade");
+const daySelect = document.getElementById("dayType");
+const offsetInput = document.getElementById("timeOffset");
+const useDebugCheckbox = document.getElementById("useDebugTimer");
+const debugTimeInput = document.getElementById("debugTime");
+
+const today = new Date().getDay();
+if (!load("dayType", null)) {
+  dayType = (today === 3) ? "wednesday" : "regular";
+}
+daySelect.value = dayType;
+gradeSelect.value = grade;
+offsetInput.value = timeOffset;
+useDebugCheckbox.checked = useDebugTimer;
+
+gradeSelect.onchange = () => { grade = gradeSelect.value; save("grade", grade); update(); };
+daySelect.onchange = () => { dayType = daySelect.value; save("dayType", dayType); update(); };
+offsetInput.oninput = () => { timeOffset = parseFloat(offsetInput.value) || 0; save("timeOffset", timeOffset); update(); };
+useDebugCheckbox.onchange = () => { useDebugTimer = useDebugCheckbox.checked; save("useDebugTimer", useDebugTimer); update(); };
+
+if (DEBUG) {
+  document.getElementById("debugPanel").style.display = "block";
+  debugTimeInput.value = debugTimeValue || "";
+  debugTimeInput.oninput = () => { debugTimeValue = debugTimeInput.value || null; save("debugTime", debugTimeValue); update(); };
+  document.getElementById("debugMs").oninput = () => { update(); };
+  document.getElementById("clearDebug").onclick = () => { debugTimeValue = null; save("debugTime", null); debugTimeInput.value = ""; document.getElementById("debugMs").value = 0; update(); };
+}
+
+setInterval(update, 25);
+update();
+</script>
+
+<script>
+function copyEmail() {
+  const email = 'support@hackabot4stem.com';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(email).then(showToast).catch(() => fallbackCopy(email));
+  } else {
+    fallbackCopy(email);
+  }
+}
+function fallbackCopy(text) {
+  const textArea = document.createElement('textarea');
+  textArea.value = text;
+  textArea.style.position = 'fixed';
+  textArea.style.top = '0';
+  textArea.style.left = '0';
+  textArea.style.width = '2em';
+  textArea.style.height = '2em';
+  textArea.style.padding = '0';
+  textArea.style.border = 'none';
+  textArea.style.outline = 'none';
+  textArea.style.boxShadow = 'none';
+  textArea.style.background = 'transparent';
+  document.body.appendChild(textArea);
+  textArea.focus();
+  textArea.select();
+  
+  try {
+    const successful = document.execCommand('copy');
+    if (successful) {
+      showToast();
+    }
+  } catch (err) {
+    console.error('Failed to copy:', err);
+  }
+  
+  document.body.removeChild(textArea);
+}
+
+function showToast() {
+  const toast = document.getElementById('toast');
+  toast.style.display = 'block';
+  setTimeout(() => {
+    toast.style.display = 'none';
+  }, 2000);
+}
+</script>
+
+</body>
+</html>

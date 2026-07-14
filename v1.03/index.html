@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bell Schedule</title>
+
+<link rel="icon" type="image/png" href="favicon.png">
+
+<style>
+body {
+  font-family: system-ui, sans-serif;
+  background: #0f172a;
+  color: white;
+  text-align: center;
+  padding: 20px;
+}
+
+.timer {
+  font-size: 60px;
+  font-weight: 800;
+}
+
+.period {
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+
+select, input[type="time"], input[type="number"], button {
+  padding: 6px;
+  font-size: 16px;
+  margin: 6px;
+}
+
+.progress-container {
+  width: 80%;
+  height: 18px;
+  background: #1e293b;
+  border-radius: 10px;
+  margin: 15px auto;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(to right, #1d4ed8, cyan);
+  transition: width 1s linear;
+}
+
+.schedule {
+  max-width: 520px;
+  margin: 25px auto;
+  text-align: center;
+}
+
+.schedule div {
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.active {
+  background: #1d4ed8;
+}
+
+.editable {
+  cursor: text;
+  border-bottom: 1px dashed rgba(255,255,255,0.5);
+}
+
+.editable:focus {
+  outline: none;
+  background: rgba(255,255,255,0.15);
+}
+
+.debug {
+  background: #020617;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 10px;
+  margin: 20px auto;
+  max-width: 520px;
+  font-family: monospace;
+  font-size: 14px;
+  text-align: left;
+}
+
+.version {
+  position: fixed;
+  bottom: 10px;
+  right: 15px;
+  font-size: 12px;
+  color: #64748b;
+  font-family: monospace;
+}
+
+.made-by {
+  position: fixed;
+  bottom: 10px;
+  left: 15px;
+  font-size: 12px;
+  color: #64748b;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Bell Schedule</h1>
+
+<div>
+  <select id="dayType">
+    <option value="regular">Regular</option>
+    <option value="wednesday">Wednesday</option>
+    <option value="sip">SIP Day</option>
+  </select>
+
+  <select id="grade">
+    <option value="6">6th Grade</option>
+    <option value="7">7th Grade</option>
+    <option value="8">8th Grade</option>
+  </select>
+</div>
+<div>
+Offset (seconds):
+<input type="number" id="timeOffset" step="1" value="4">
+</div>
+
+<div style="max-width: 520px; margin: 15px auto; padding: 12px; background: #1e293b; border-radius: 8px; font-size: 14px; text-align: left; line-height: 1.5;">
+  <strong>ℹ️ About Offset:</strong><br>
+  The offset makes the Bell Schedule change the time left by the offset. For example, if offset is 4, class ends at 9:03:04 instead of 9:03:00. An offset of 4 works the best. If you notice that the offset is incorrect, please email 
+  <span id="copyEmailInfo" 
+        style="color: #1d4ed8; cursor: pointer; text-decoration: underline;"
+        onmouseover="this.style.color='#3b63e0';"
+        onmouseout="this.style.color='#1d4ed8';"
+        onclick="copyEmail()">
+    support@hackabot4stem.com
+  </span>.
+</div>
+
+
+<div id="periodName" class="period">Loading…</div>
+<div id="countdown" class="timer">--:--</div>
+
+<div class="progress-container">
+  <div id="progress" class="progress-bar"></div>
+</div>
+
+<div id="scheduleList" class="schedule"></div>
+
+<div id="debugPanel" class="debug" style="display:none">
+  <label>
+    <input type="checkbox" id="useDebugTimer"> Use Debug Timer
+  </label>
+  <br>
+  Debug time:
+  <input type="time" id="debugTime" step="1">
+  <button id="clearDebug">Reset</button>
+  <pre id="debugInfo"></pre>
+</div>
+
+<script>
+// ---------- DEBUG ----------
+const DEBUG = new URLSearchParams(location.search).get("debug") === "1";
+
+// ---------- COOKIE STORAGE ----------
+function setCookie(name, value, days = 365) {
+  const expires = new Date();
+  expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
+  document.cookie = `${name}=${encodeURIComponent(JSON.stringify(value))};expires=${expires.toUTCString()};path=/;SameSite=Lax`;
+}
+
+function getCookie(name, defaultValue) {
+  const nameEQ = name + "=";
+  const cookies = document.cookie.split(';');
+  for (let i = 0; i < cookies.length; i++) {
+    let cookie = cookies[i].trim();
+    if (cookie.indexOf(nameEQ) === 0) {
+      try {
+        return JSON.parse(decodeURIComponent(cookie.substring(nameEQ.length)));
+      } catch (e) {
+        return defaultValue;
+      }
+    }
+  }
+  return defaultValue;
+}
+
+const load = (k, d) => getCookie(k, d);
+const save = (k, v) => setCookie(k, v);
+
+// ---------- STATE ----------
+let grade = load("grade", "7");
+let dayType = load("dayType", "regular");
+let customNames = load("periodNames", {});
+let debugTimeValue = load("debugTime", null);
+let timeOffset = 4; // in seconds - always defaults to 4, not saved
+let useDebugTimer = load("useDebugTimer", false);
+
+// ---------- TIME ----------
+function parseTime(t, base) {
+  const [time, mod] = t.split(" ");
+  let [h, m] = time.split(":").map(Number);
+  if (mod === "PM" && h !== 12) h += 12;
+  if (mod === "AM" && h === 12) h = 0;
+  const d = new Date(base);
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+
+function nowTime() {
+  let d = new Date();
+  if (DEBUG && useDebugTimer && debugTimeValue) {
+    const [h, m, s = 0] = debugTimeValue.split(":").map(Number);
+    d.setHours(h, m, s, 0);
+  }
+  // Apply inverted offset in seconds
+  d = new Date(d.getTime() - timeOffset * 1000);
+  return d;
+}
+
+// ---------- SCHEDULES ----------
+const schedules = {
+  regular: {
+    6: [
+      ["1st hour","8:20 AM","9:03 AM"],
+      ["2nd hour","9:06 AM","9:53 AM"],
+      ["3rd hour","9:56 AM","10:39 AM"],
+      ["LUNCH","10:39 AM","11:09 AM"],
+      ["4th hour","11:12 AM","11:55 AM"],
+      ["5th hour","11:58 AM","12:41 PM"],
+      ["6th hour","12:44 PM","1:27 PM"],
+      ["Panther Pride","1:30 PM","1:58 PM"],
+      ["8th hour","2:01 PM","2:44 PM"],
+      ["9th hour","2:47 PM","3:30 PM"]
+    ],
+    7: [
+      ["1st hour","8:20 AM","9:03 AM"],
+      ["2nd hour","9:06 AM","9:53 AM"],
+      ["3rd hour","9:56 AM","10:39 AM"],
+      ["4th hour","10:42 AM","11:25 AM"],
+      ["LUNCH","11:25 AM","11:55 AM"],
+      ["5th hour","11:58 AM","12:41 PM"],
+      ["6th hour","12:44 PM","1:27 PM"],
+      ["Panther Pride","1:30 PM","1:58 PM"],
+      ["8th hour","2:01 PM","2:44 PM"],
+      ["9th hour","2:47 PM","3:30 PM"]
+    ],
+    8: [
+      ["1st hour","8:20 AM","9:03 AM"],
+      ["2nd hour","9:06 AM","9:53 AM"],
+      ["3rd hour","9:56 AM","10:39 AM"],
+      ["4th hour","10:42 AM","11:25 AM"],
+      ["5th hour","11:28 AM","12:11 PM"],
+      ["LUNCH","12:11 PM","12:41 PM"],
+      ["6th hour","12:44 PM","1:27 PM"],
+      ["Panther Pride","1:30 PM","1:58 PM"],
+      ["8th hour","2:01 PM","2:44 PM"],
+      ["9th hour","2:47 PM","3:30 PM"]
+    ]
+  },
+  wednesday: {
+    6: [
+      ["1st hour","8:20 AM","9:00 AM"],
+      ["2nd hour","9:03 AM","9:47 AM"],
+      ["3rd hour","9:50 AM","10:30 AM"],
+      ["LUNCH","10:30 AM","11:00 AM"],
+      ["4th hour","11:03 AM","11:43 AM"],
+      ["5th hour","11:46 AM","12:26 PM"],
+      ["6th hour","12:29 PM","1:09 PM"],
+      ["Panther Pride","1:12 PM","1:34 PM"],
+      ["8th hour","1:37 PM","2:17 PM"],
+      ["9th hour","2:20 PM","3:00 PM"]
+    ],
+    7: [
+      ["1st hour","8:20 AM","9:00 AM"],
+      ["2nd hour","9:03 AM","9:47 AM"],
+      ["3rd hour","9:50 AM","10:30 AM"],
+      ["4th hour","10:33 AM","11:13 AM"],
+      ["LUNCH","11:13 AM","11:43 AM"],
+      ["5th hour","11:46 AM","12:26 PM"],
+      ["6th hour","12:29 PM","1:09 PM"],
+      ["Panther Pride","1:12 PM","1:34 PM"],
+      ["8th hour","1:37 PM","2:17 PM"],
+      ["9th hour","2:20 PM","3:00 PM"]
+    ],
+    8: [
+      ["1st hour","8:20 AM","9:00 AM"],
+      ["2nd hour","9:03 AM","9:47 AM"],
+      ["3rd hour","9:50 AM","10:30 AM"],
+      ["4th hour","10:33 AM","11:13 AM"],
+      ["5th hour","11:16 AM","11:56 AM"],
+      ["LUNCH","11:56 AM","12:26 PM"],
+      ["6th hour","12:29 PM","1:09 PM"],
+      ["Panther Pride","1:12 PM","1:34 PM"],
+      ["8th hour","1:37 PM","2:17 PM"],
+      ["9th hour","2:20 PM","3:00 PM"]
+    ]
+  },
+  sip: {
+    6: [
+      ["1st hour","8:20 AM","8:43 AM"],
+      ["2nd hour","8:46 AM","9:12 AM"],
+      ["3rd hour","9:15 AM","9:36 AM"],
+      ["4th hour","9:39 AM","10:00 AM"],
+      ["5th hour","10:03 AM","10:24 AM"],
+      ["6th hour","10:27 AM","10:48 AM"],
+      ["7th hour","10:51 AM","11:12 AM"],
+      ["8th hour","11:15 AM","11:36 AM"],
+      ["9th hour","11:39 AM","12:00 PM"]
+    ],
+    7: [
+      ["1st hour","8:20 AM","8:43 AM"],
+      ["2nd hour","8:46 AM","9:12 AM"],
+      ["3rd hour","9:15 AM","9:36 AM"],
+      ["4th hour","9:39 AM","10:00 AM"],
+      ["5th hour","10:03 AM","10:24 AM"],
+      ["6th hour","10:27 AM","10:48 AM"],
+      ["7th hour","10:51 AM","11:12 AM"],
+      ["8th hour","11:15 AM","11:36 AM"],
+      ["9th hour","11:39 AM","12:00 PM"]
+    ],
+    8: [
+      ["1st hour","8:20 AM","8:43 AM"],
+      ["2nd hour","8:46 AM","9:12 AM"],
+      ["3rd hour","9:15 AM","9:36 AM"],
+      ["4th hour","9:39 AM","10:00 AM"],
+      ["5th hour","10:03 AM","10:24 AM"],
+      ["6th hour","10:27 AM","10:48 AM"],
+      ["7th hour","10:51 AM","11:12 AM"],
+      ["8th hour","11:15 AM","11:36 AM"],
+      ["9th hour","11:39 AM","12:00 PM"]
+    ]
+  }
+};
+
+
+// ---------- UPDATE ----------
+function update() {
+  if (document.activeElement?.classList?.contains("editable")) return;
+
+  const now = nowTime();
+  const schedule = schedules[dayType][grade];
+  scheduleList.innerHTML = "";
+
+  let active = false;
+
+  schedule.forEach((p, i) => {
+    const start = parseTime(p[1], now);
+    const end = parseTime(p[2], now);
+
+    // Use regular period names for Wednesday as well
+    const sourceDay = (dayType === "wednesday" || dayType === "sip") ? "regular" : dayType;
+    const key = `${sourceDay}-${grade}-${i}`;
+    const name = customNames[key] ?? p[0];
+
+    const row = document.createElement("div");
+    row.innerHTML = `<span class="editable" contenteditable="true">${name}</span>: ${p[1]} to ${p[2]}`;
+
+    row.querySelector(".editable").onblur = e => {
+      customNames[key] = e.target.textContent.trim() || p[0];
+      save("periodNames", customNames);
+      update();
+    };
+
+    if (now >= start && now < end) {
+      const total = end - start;
+      const left = end - now;
+
+      periodName.textContent = `${name} ends at ${p[2]}`;
+      countdown.textContent =
+        `${Math.floor(left/60000)}:${Math.floor((left%60000)/1000).toString().padStart(2,"0")}`;
+      progress.style.width = ((total-left)/total*100)+"%";
+
+      row.classList.add("active");
+      active = true;
+    }
+
+    scheduleList.appendChild(row);
+  });
+
+  if (!active) {
+    periodName.textContent = "No Active Period";
+    countdown.textContent = "--:--";
+    progress.style.width = "0%";
+  }
+
+  if (DEBUG) {
+    debugInfo.textContent =
+`dayType: ${dayType}
+grade: ${grade}
+now: ${now.toLocaleTimeString()}
+offset: ${timeOffset}s
+useDebugTimer: ${useDebugTimer}`;
+  }
+}
+
+// ---------- INIT ----------
+const gradeSelect = document.getElementById("grade");
+const daySelect = document.getElementById("dayType");
+const offsetInput = document.getElementById("timeOffset");
+const useDebugCheckbox = document.getElementById("useDebugTimer");
+const debugTimeInput = document.getElementById("debugTime");
+const today = new Date().getDay(); // 0 = Sunday, 1 = Monday, ..., 3 = Wednesday
+dayType = (today === 3) ? "wednesday" : "regular"; // Wednesday = 3
+daySelect.value = dayType;
+gradeSelect.value = grade;
+daySelect.value = dayType;
+offsetInput.value = timeOffset;
+useDebugCheckbox.checked = useDebugTimer;
+
+gradeSelect.onchange = () => {
+  grade = gradeSelect.value;
+  save("grade", grade);
+  update();
+};
+
+daySelect.onchange = () => {
+  dayType = daySelect.value;
+  save("dayType", dayType);
+  update();
+};
+
+offsetInput.oninput = () => {
+  timeOffset = parseInt(offsetInput.value) || 0;
+  update();
+};
+
+useDebugCheckbox.onchange = () => {
+  useDebugTimer = useDebugCheckbox.checked;
+  save("useDebugTimer", useDebugTimer);
+  update();
+};
+
+if (DEBUG) {
+  debugPanel.style.display = "block";
+
+  debugTimeInput.value = debugTimeValue || "";
+
+  debugTimeInput.oninput = () => {
+    debugTimeValue = debugTimeInput.value || null;
+    save("debugTime", debugTimeValue);
+    update();
+  };
+
+  document.getElementById("clearDebug").onclick = () => {
+    debugTimeValue = null;
+    save("debugTime", null);
+    debugTimeInput.value = "";
+    update();
+  };
+}
+
+setInterval(update, 25);
+update();
+</script>
+<div style="margin-top: 30px; font-size: 14px; color: #aaa;">
+  Contact: 
+  <span id="copyEmail" 
+        style="color: #1d4ed8; cursor: pointer; text-decoration: none;"
+        onmouseover="this.style.color='#3b63e0';"
+        onmouseout="this.style.color='#1d4ed8';"
+        onclick="copyEmail()">
+    support@hackabot4stem.com
+  </span>
+</div>
+
+<div id="toast" style="
+     display: none;
+     min-width: 200px;
+     background-color: #1d4ed8;
+     color: white;
+     text-align: center;
+     border-radius: 8px;
+     padding: 10px;
+     position: fixed;
+     z-index: 9999;
+     left: 50%;
+     transform: translateX(-50%);
+     top: 20px;
+     font-size: 14px;">
+  Email copied!
+</div>
+
+<div class="version">v1.03</div>
+<div class="made-by">Made by Mukesh</div>
+
+<script>
+function copyEmail() {
+  const email = 'support@hackabot4stem.com';
+  
+  // Try modern clipboard API first
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(email).then(() => {
+      showToast();
+    }).catch(() => {
+      // Fallback for iOS/iPad
+      fallbackCopy(email);
+    });
+  } else {
+    // Fallback for older browsers and iOS
+    fallbackCopy(email);
+  }
+}
+
+function fallbackCopy(text) {
+  const textArea = document.createElement('textarea');
+  textArea.value = text;
+  textArea.style.position = 'fixed';
+  textArea.style.top = '0';
+  textArea.style.left = '0';
+  textArea.style.width = '2em';
+  textArea.style.height = '2em';
+  textArea.style.padding = '0';
+  textArea.style.border = 'none';
+  textArea.style.outline = 'none';
+  textArea.style.boxShadow = 'none';
+  textArea.style.background = 'transparent';
+  document.body.appendChild(textArea);
+  textArea.focus();
+  textArea.select();
+  
+  try {
+    const successful = document.execCommand('copy');
+    if (successful) {
+      showToast();
+    }
+  } catch (err) {
+    console.error('Failed to copy:', err);
+  }
+  
+  document.body.removeChild(textArea);
+}
+
+function showToast() {
+  const toast = document.getElementById('toast');
+  toast.style.display = 'block';
+  setTimeout(() => {
+    toast.style.display = 'none';
+  }, 2000);
+}
+</script>
+
+</body>
+</html>
