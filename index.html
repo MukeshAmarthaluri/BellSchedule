@@ -150,6 +150,29 @@
       letter-spacing: 1px;
     }
 
+    .offset-wrapper--toggle {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;      /* center contents vertically in the pill */
+    justify-content: center;  /* center the label within the pill */
+    }
+
+    .offset-toggle-label {
+      display: flex;
+      align-items: center;      /* center checkbox and text relative to each other */
+      gap: 8px;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .offset-toggle-label input[type="checkbox"] {
+      margin: 0;                /* kill default vertical offset */
+    }
+
+    .offset-toggle-label span {
+      line-height: 1;           /* avoid tall line box pulling it off-center */
+    }
+
     input[type="number"] {
       background: transparent;
       border: none;
@@ -184,7 +207,7 @@
       left: 0;
       right: 0;
       height: 2px;
-      background: linear-gradient(to right, transparent, var(--accent), transparent);
+      background: linear-gradient(to right, transparent, var(--accent), var(--accent2), transparent);
       opacity: 0.6;
     }
 
@@ -273,7 +296,7 @@
 
     .schedule-row.active {
       background: var(--active-bg);
-      border-left: 3px solid var(--accent);
+      border-left: 3px solid var(--accent2);
       padding-left: 15px;
     }
 
@@ -291,34 +314,34 @@
     }
 
     .schedule-row.active .row-name {
-      color: var(--accent);
+      color: var(--accent2);
     }
 
     .editable {
       cursor: text;
-      border-bottom: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+      border-bottom: 1px dashed color-mix(in srgb, var(--accent2) 60%, transparent);
       padding: 1px 5px;
       border-radius: 3px;
-      background: color-mix(in srgb, var(--accent) 6%, transparent);
+      background: color-mix(in srgb, var(--accent2) 6%, transparent);
       transition: background 0.15s, border-color 0.15s;
     }
 
     .editable::after {
       content: ' ✎';
       font-size: 9px;
-      color: color-mix(in srgb, var(--accent) 45%, transparent);
+      color: color-mix(in srgb, var(--accent2) 45%, transparent);
       vertical-align: middle;
     }
 
     .editable:hover {
-      background: color-mix(in srgb, var(--accent) 14%, transparent);
-      border-bottom-color: var(--accent);
+      background: color-mix(in srgb, var(--accent2) 14%, transparent);
+      border-bottom-color: var(--accent2);
     }
 
     .editable:focus {
       outline: none;
-      background: color-mix(in srgb, var(--accent) 18%, transparent);
-      border-bottom: 1px solid var(--accent);
+      background: color-mix(in srgb, var(--accent2) 18%, transparent);
+      border-bottom: 1px solid var(--accent2);
       border-radius: 3px;
     }
 
@@ -327,8 +350,8 @@
     }
 
     .schedule-row.active .editable {
-      background: color-mix(in srgb, var(--accent) 12%, transparent);
-      border-bottom-color: var(--accent);
+      background: color-mix(in srgb, var(--accent2) 12%, transparent);
+      border-bottom-color: var(--accent2);
     }
 
     .row-time {
@@ -339,7 +362,7 @@
     }
 
     .schedule-row.active .row-time {
-      color: color-mix(in srgb, var(--accent) 60%, transparent);
+      color: color-mix(in srgb, var(--accent2) 60%, transparent);
     }
 
     /* Info box */
@@ -370,8 +393,8 @@
       text-decoration-color: var(--accent);
     }
 
-    /* Debug */
-    .debug {
+    /* admin */
+    .admin {
       background: var(--surface2);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -380,16 +403,16 @@
       font-size: 12px;
     }
 
-    .debug label {
+    .admin label {
       color: var(--muted);
       cursor: pointer;
     }
 
-    .debug input[type="checkbox"] {
+    .admin input[type="checkbox"] {
       accent-color: var(--accent);
     }
 
-    .debug input[type="time"] {
+    .admin input[type="time"] {
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
@@ -400,7 +423,7 @@
       margin: 8px 4px;
     }
 
-    .debug button {
+    .admin button {
       background: transparent;
       border: 1px solid var(--border);
       color: var(--muted);
@@ -412,12 +435,19 @@
       letter-spacing: 1px;
     }
 
-    .debug button:hover {
+    .admin button:hover {
       border-color: var(--accent2);
       color: var(--accent2);
     }
 
-    pre#debugInfo {
+    pre#adminInfo {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    pre#adminInfoMode {
       margin-top: 10px;
       font-size: 11px;
       color: var(--muted);
@@ -516,7 +546,22 @@
       animation: pulse-border 2s infinite;
     }
 
-    /* Color pickers */
+    /* Day timer block uses accent2 as its primary color */
+    .day-timer-block::before {
+      background: linear-gradient(to right, transparent, var(--accent2), var(--accent), transparent);
+    }
+
+    .day-timer-block .countdown {
+      color: var(--accent2);
+      text-shadow: 0 0 40px color-mix(in srgb, var(--accent2) 30%, transparent);
+    }
+
+    .day-timer-block .active-dot {
+      background: var(--accent2);
+      box-shadow: 0 0 8px var(--accent2);
+    }
+
+
     .color-controls {
       display: flex;
       gap: 10px;
@@ -618,9 +663,6 @@
 
     <!-- Header -->
     <div class="header">
-      <h1>Under Maintenance</h1>
-    </div>
-    <div class="header">
       <h1>Bell Schedule</h1>
       <span class="header-sub">Dunlap Middle School</span>
     </div>
@@ -643,9 +685,16 @@
       </div>
       <div class="offset-wrapper">
         OFFSET
-        <input type="number" id="timeOffset" step="0.5" value="0.5">
+        <input type="number" id="timeOffset" step="0.1" value="3.6">
         s
       </div>
+    </div>
+
+    <div class="offset-wrapper offset-wrapper--toggle">
+      <label class="offset-toggle-label">
+        <input type="checkbox" id="hideCentis">
+        <span>Hide centiseconds</span>
+      </label>
     </div>
 
     <!-- Color Pickers -->
@@ -673,7 +722,7 @@
 
     <!-- Timer Block -->
     <div class="timer-block">
-      <div class="period-label" id="periodLabel">Current Period</div>
+      <div class="period-label" id="periodLabel">Status</div>
       <div id="periodName" class="period-name">Loading…</div>
       <div id="countdown" class="countdown">--:--</div>
       <div class="progress-track">
@@ -681,16 +730,28 @@
       </div>
     </div>
 
+        <!-- Full Day Timer Block (8:20–3:30) -->
+    <div class="timer-block day-timer-block">
+      <div class="period-label" id="dayPeriodLabel">School Day</div>
+      <div id="dayPeriodName" class="period-name">8:20 AM 
+        - 3:30 PM</div>
+      <div id="dayCountdown" class="countdown">--:--</div>
+      <div class="progress-track">
+        <div id="dayProgress" class="progress-fill"></div>
+      </div>
+    </div>
+
     <!-- Schedule Table -->
     <div id="scheduleList" class="schedule-table"></div>
 
-    <!-- Debug Panel -->
-    <div id="debugPanel" class="debug" style="display:none">
-      <label><input type="checkbox" id="useDebugTimer"> Use Debug Timer</label><br>
-      Debug time: <input type="datetime-local" id="debugTime" step="1"> . <input type="number" id="debugMs" min="0" max="999"
+    <!-- Admin Panel -->
+    <div id="adminPanel" class="admin" style="display:none">
+      <label><input type="checkbox" id="useAdminTimer"> Use Admin Timer</label><br>
+      admin time: <input type="datetime-local" id="adminTime" step="1"> . <input type="number" id="adminMs" min="0" max="999"
         step="1" value="0" style="width:52px"> ms
-      <button id="clearDebug">Reset</button>
-      <pre id="debugInfo"></pre>
+      <button id="clearadmin">Reset</button>
+      <pre id="adminInfo"></pre>
+      <pre id="adminInfoMode"></pre>
     </div>
 
   </div><!-- /container -->
@@ -702,13 +763,13 @@
       <div style="margin-top: 5px;">
         <a href="/" class="contact-link" style="margin-right: 10px;">Home</a>
         <a href="/countdown/" class="contact-link" style="margin-right: 10px;">Countdown</a>
-        <a href="/mobile/" class="contact-link" style="margin-right: 10px;">Mobile</a>
+        <a href="/alt-theme/" class="contact-link" style="margin-right: 10px;">Alt Theme</a>
         <a href="/archives/" class="contact-link">Archives</a>
       </div>
     </span>
     <span>
       <span class="contact-link" onclick="copyEmail()" id="copyEmail">support@hackabot4stem.com</span>
-      &nbsp;·&nbsp; v1.05
+      &nbsp;·&nbsp; v1.06
     </span>
   </div>
 
@@ -716,8 +777,8 @@
   <div id="toast">EMAIL COPIED</div>
 
   <script>
-    // ---------- DEBUG ----------
-    const DEBUG = new URLSearchParams(location.search).get("debug") === "1";
+    // ---------- Admin ----------
+    const admin = new URLSearchParams(location.search).get("admin") === "1";
 
     // ---------- TOAST & COPY ----------
     function showToast() {
@@ -759,8 +820,8 @@
     const load = (k, d) => getCookie(k, d);
     const save = (k, v) => setCookie(k, v);
 
-    // ---------- v105 RESET ----------
-    if (getCookie("v105", null) === false || getCookie("v105", null) === "false") {
+    // ---------- v106 RESET ----------
+    if (getCookie("v106", null) === false || getCookie("v106", null) === "false") {
       setCookie("timeOffset", 3.6);
       
       let names = getCookie("periodNames", {});
@@ -769,16 +830,17 @@
       delete names["regular-8-0"];
       setCookie("periodNames", names);
       
-      setCookie("v105", true);
+      setCookie("v106", true);
     }
 
     // ---------- STATE ----------
     let grade = load("grade", "7");
     let dayType = load("dayType", "regular");
     let customNames = load("periodNames", {});
-    let debugTimeValue = load("debugTime", null);
+    let adminTimeValue = load("adminTime", null);
     let timeOffset = load("timeOffset", 3.6);
-    let useDebugTimer = load("useDebugTimer", false);
+    let useAdminTimer = load("useAdminTimer", false);
+    let hideCentis = load("hideCentis", false);
 
     // ---------- TIME ----------
     function parseTime(t, base) {
@@ -793,9 +855,9 @@
 
     function nowTime() {
       let d = new Date();
-      if (DEBUG && useDebugTimer && debugTimeValue) {
-        const ms = parseInt(document.getElementById("debugMs")?.value || 0);
-        d = new Date(debugTimeValue);
+      if (admin && useAdminTimer && adminTimeValue) {
+        const ms = parseInt(document.getElementById("adminMs")?.value || 0);
+        d = new Date(adminTimeValue);
         d.setMilliseconds(ms);
       }
       d = new Date(d.getTime() - timeOffset * 1000);
@@ -896,33 +958,156 @@
         7: [
           ["Doors Open", "7:55 AM", "8:20 AM"],
           ["1st hour", "8:20 AM", "8:43 AM"], ["2nd hour", "8:46 AM", "9:12 AM"], ["3rd hour", "9:15 AM", "9:36 AM"],
-          ["4th hour", "9:39 AM", "10:00 AM"], ["5th hour", "10:03 AM", "10:24 AM"],  ["4th hour", "9:39 AM", "10:00 AM"], ["5th hour", "10:03 AM", "10:24 AM"], ["6th hour", "10:27 AM", "10:48 AM"],
+          ["4th hour", "9:39 AM", "10:00 AM"], ["5th hour", "10:03 AM", "10:24 AM"], ["6th hour", "10:27 AM", "10:48 AM"],
+          ["7th hour", "10:51 AM", "11:12 AM"], ["8th hour", "11:15 AM", "11:36 AM"], ["9th hour", "11:39 AM", "12:00 PM"]
+        ],
+        8: [
+          ["Doors Open", "7:55 AM", "8:20 AM"],
+          ["1st hour", "8:20 AM", "8:43 AM"], ["2nd hour", "8:46 AM", "9:12 AM"], ["3rd hour", "9:15 AM", "9:36 AM"],
+          ["4th hour", "9:39 AM", "10:00 AM"], ["5th hour", "10:03 AM", "10:24 AM"], ["6th hour", "10:27 AM", "10:48 AM"],
           ["7th hour", "10:51 AM", "11:12 AM"], ["8th hour", "11:15 AM", "11:36 AM"], ["9th hour", "11:39 AM", "12:00 PM"]
         ]
       }
     };
 
+    function formatDHMSC(ms, showPlus = false) {
+      const sign = ms < 0 ? -1 : 1;
+      ms = Math.abs(ms);
+
+      const totalSecs = Math.floor(ms / 1000);
+      const days = Math.floor(totalSecs / 86400);
+      const hours = Math.floor((totalSecs % 86400) / 3600);
+      const mins = Math.floor((totalSecs % 3600) / 60);
+      const secs = totalSecs % 60;
+
+      let parts = [];
+      if (days > 0) parts.push(days.toString().padStart(2, '0'));
+      if (days > 0 || hours > 0) parts.push(hours.toString().padStart(2, '0'));
+      parts.push(mins.toString().padStart(2, '0'));
+      parts.push(secs.toString().padStart(2, '0'));
+
+      let base = parts.join(':');
+
+      // Only add centiseconds if not hidden
+      if (!hideCentis) {
+        const centis = Math.floor((ms % 1000) / 10);
+        base += '.' + centis.toString().padStart(2, '0');
+      }
+
+      if (!showPlus) return base;
+      return sign < 0 ? `-${base}` : `+${base}`;
+    }
+    
     // ---------- UPDATE ----------
     function update() {
-      if (document.activeElement?.classList?.contains("editable")) return;
-
       const now = nowTime();
+
+      if (admin) {
+        document.getElementById("adminInfo").textContent =
+        `dayType: ${dayType}
+grade: ${grade}
+now: ${now.toLocaleTimeString()}
+offset: ${timeOffset}s
+useAdminTimer: ${useAdminTimer}`;
+      }
+
+      if (document.activeElement?.classList?.contains("editable")) return;
       const schedule = schedules[dayType][grade];
       const scheduleList = document.getElementById("scheduleList");
       const periodName = document.getElementById("periodName");
       const countdown = document.getElementById("countdown");
       const progress = document.getElementById("progress");
 
+      // ---------- FULL SCHOOL-DAY TIMER (8:20–3:30) ----------
+      const dayCountdown = document.getElementById("dayCountdown");
+      const dayProgress = document.getElementById("dayProgress");
+      const dayPeriodLabel = document.getElementById("dayPeriodLabel");
+
+      // School day: 8:20 AM – 3:30 PM (same local date as `now`)
+      const dayStart = new Date(now);
+      dayStart.setHours(8, 20, 0, 0); // 8:20 AM
+
+      const dayEnd = new Date(now);
+      dayEnd.setHours(15, 30, 0, 0); // 3:30 PM
+
+      const totalDayMs = dayEnd - dayStart;
+      let dayLabel = "School Day";
+      let dayText = "--:--";
+
+      if (now < dayStart) {
+        // Before school: count down to 8:20
+        const diff = dayStart - now;
+        dayText = formatDHMSC(diff, false);   // e.g. 00:05:23.47
+        dayProgress.style.width = "0%";
+        dayLabel = "Before School";
+      } else if (now >= dayStart && now <= dayEnd) {
+        // During school day: progress from 8:20 to 3:30
+        const elapsed = now - dayStart;
+        const left = dayEnd - now;
+
+        dayText = formatDHMSC(left, false);   // time remaining in the school day
+        dayProgress.style.width = `${(elapsed / totalDayMs) * 100}%`;
+        dayLabel = "School Day";
+      } else {
+        // After school: time since 3:30, bar full
+        const diff = now - dayEnd;
+
+        dayText = formatDHMSC(diff, true);    // e.g. +00:01:12.03
+        dayProgress.style.width = "100%";
+        dayLabel = "After School";
+      }
+
+      // Apply to DOM
+      dayCountdown.textContent = dayText;
+      dayPeriodLabel.textContent = dayLabel;
+
+      // Slightly smaller base than main countdown, shrink if long
+      if (dayText.length > 8) {        // was 5; 8 is nicer for H:MM:SS
+        dayCountdown.style.fontSize = "56px";
+      } else {
+        dayCountdown.style.fontSize = "72px";
+      }
+      dayPeriodLabel.textContent = dayLabel;
+
+      // ---------- PERIOD / PASSING-TIME LOGIC (existing behavior) ----------
+
       scheduleList.innerHTML = "";
       let active = false;
+
+      // ---------- 9TH HOUR SHIFT ----------
+      // If the last period is still "9th hour" (no custom name) AND every other
+      // period has a custom name, shift all displayed names up by one and label
+      // slot 0 "Soft Start".
+      const sourceDay = (dayType === "wednesday" || dayType === "sip") ? "regular" : dayType;
+      const lastIdx = schedule.length - 1;
+      const lastKey = `${sourceDay}-${grade}-${lastIdx}`;
+      const lastNameRaw = customNames[lastKey] ?? schedule[lastIdx][0];
+      const allOthersCustom = lastIdx > 0 && Array.from({length: lastIdx}, (_, i) => {
+        const k = `${sourceDay}-${grade}-${i}`;
+        return customNames[k] !== undefined && customNames[k] !== schedule[i][0];
+      }).every(Boolean);
+      const useShift = lastNameRaw.trim().toLowerCase() === "9th hour" && allOthersCustom;
+
+      function getDisplayName(i) {
+        if (useShift) {
+          if (i === 0) return "Soft Start";
+          const k = `${sourceDay}-${grade}-${i - 1}`;
+          return customNames[k] ?? schedule[i - 1][0];
+        }
+        const k = `${sourceDay}-${grade}-${i}`;
+        return customNames[k] ?? schedule[i][0];
+      }
+
+      // Track previous and next periods around `now` for passing‑time logic
+      let lastEndedPeriod = null;    // { name, endDate, index }
+      let nextStartingPeriod = null; // { name, startDate, index }
 
       schedule.forEach((p, i) => {
         const start = parseTime(p[1], now);
         const end = parseTime(p[2], now);
 
-        const sourceDay = (dayType === "wednesday" || dayType === "sip") ? "regular" : dayType;
         const key = `${sourceDay}-${grade}-${i}`;
-        const name = customNames[key] ?? p[0];
+        const name = getDisplayName(i);
 
         const row = document.createElement("div");
         row.className = "schedule-row";
@@ -954,38 +1139,110 @@
         row.appendChild(nameEl);
         row.appendChild(timeEl);
 
+        // ------- IN‑PERIOD LOGIC -------
         if (now >= start && now < end) {
           const total = end - start;
           const left = end - now;
 
           periodName.innerHTML = `<span class="active-dot"></span>${name} — ends ${p[2]}`;
+
           const mins = Math.floor(left / 60000);
-          const secs = Math.floor((left % 60000) / 1000).toString().padStart(2, "0");
-          countdown.textContent = `${mins}:${secs}`;
+          const secsNum = Math.floor((left % 60000) / 1000);
+          const secs = secsNum.toString().padStart(2, "0");
+
+          let text;
+          if (hideCentis) {
+            text = `${mins}:${secs}`;           // no centiseconds
+          } else {
+            const cs = Math.floor((left % 1000) / 10).toString().padStart(2, "0");
+            text = `${mins}:${secs}.${cs}`;     // with centiseconds
+          }
+
+          countdown.textContent = text;
+          countdown.style.fontSize = text.length > 5 ? "80px" : "96px";
+
           progress.style.width = ((total - left) / total * 100) + "%";
 
           row.classList.add("active");
           active = true;
         }
 
+        // Track last period that has already ended
+        if (end <= now) {
+          if (!lastEndedPeriod || end > lastEndedPeriod.endDate) {
+            lastEndedPeriod = { name, endDate: end, index: i };
+          }
+        }
+
+        // Track next period that has not yet started
+        if (start > now) {
+          if (!nextStartingPeriod || start < nextStartingPeriod.startDate) {
+            nextStartingPeriod = { name, startDate: start, index: i };
+          }
+        }
+
         scheduleList.appendChild(row);
       });
 
+      // ------- PASSING PERIOD & NO‑SCHOOL LOGIC -------
       if (!active) {
-        document.getElementById('periodLabel').textContent = "Next School Day";
-        periodName.innerHTML = `<span class="no-active-dot"></span>Doors Open`;
-        progress.style.width = "0%";
-
-        // Calculate time until next school start (7:55 AM on next weekday)
         const realNow = nowTime();
-        let nextStart = new Date(realNow);
-        nextStart.setHours(7, 55, 0, 0);
 
-        // If we're past 7:55 AM today, move to tomorrow
+        // CASE 1: between two periods on the same school day → passing period
+        if (lastEndedPeriod && nextStartingPeriod) {
+          const passStart = lastEndedPeriod.endDate;
+          const passEnd = nextStartingPeriod.startDate;
+
+          if (realNow >= passStart && realNow < passEnd) {
+            document.getElementById('periodLabel').textContent = "Passing Period";
+
+          if (admin) {
+            document.getElementById("adminInfoMode").textContent = `\nmode: passing-period`;
+          }
+
+            const left = passEnd - realNow;
+            const total = passEnd - passStart;
+
+            const mins = Math.floor(left / 60000);
+            const secsNum = Math.floor((left % 60000) / 1000);
+            const secs = secsNum.toString().padStart(2, "0");
+
+            let text;
+            if (hideCentis) {
+              // No centiseconds
+              text = `${mins}:${secs}`;
+            } else {
+              const cs = Math.floor((left % 1000) / 10).toString().padStart(2, "0");
+              text = `${mins}:${secs}.${cs}`;
+            }
+
+            periodName.innerHTML = `<span class="active-dot"></span>Passing Period — next: ${nextStartingPeriod.name} at ${schedule[nextStartingPeriod.index][1]}`;
+            countdown.textContent = text;
+
+            // Optional: shrink if longer
+            countdown.style.fontSize = text.length > 5 ? "80px" : "96px";
+
+            progress.style.width = ((total - left) / total * 100) + "%";
+
+            const rows = document.querySelectorAll('.schedule-row');
+            if (rows[nextStartingPeriod.index]) {
+              rows[nextStartingPeriod.index].classList.add('active');
+            }
+            return; // Don’t fall through to “Next School Day”
+          }
+        }
+
+        // CASE 2: outside all periods for today → Next School Day logic
+        document.getElementById('periodLabel').textContent = "Next School Day";
+        periodName.innerHTML = `<span class="no-active-dot"></span>${useShift ? 'Soft Start' : 'Doors Open'}`;
+        progress.style.width = "0%";
+        
+        let nextStart = new Date(realNow);
+        nextStart.setHours(7, 55, 0, 0); // Doors Open
+
         if (realNow >= nextStart) {
           nextStart.setDate(nextStart.getDate() + 1);
         }
-        // Skip weekends
         while (nextStart.getDay() === 0 || nextStart.getDay() === 6) {
           nextStart.setDate(nextStart.getDate() + 1);
         }
@@ -1004,18 +1261,19 @@
 
         countdown.style.fontSize = timeStr.length > 5 ? "64px" : "96px";
         countdown.textContent = timeStr;
+
+        if (admin) {
+          document.getElementById("adminInfoMode").textContent = `\nmode: next-school-day`;
+        }
+
       } else {
         document.getElementById('periodLabel').textContent = "Current Period";
         countdown.style.fontSize = "96px";
-      }
 
-      if (DEBUG) {
-        document.getElementById("debugInfo").textContent =
-          `dayType: ${dayType}
-grade: ${grade}
-now: ${now.toLocaleTimeString()}
-offset: ${timeOffset}s
-useDebugTimer: ${useDebugTimer}`;
+        if (admin) {
+          document.getElementById("adminInfoMode").textContent = `\nmode: in-period`;
+        }
+
       }
     }
 
@@ -1023,30 +1281,38 @@ useDebugTimer: ${useDebugTimer}`;
     const gradeSelect = document.getElementById("grade");
     const daySelect = document.getElementById("dayType");
     const offsetInput = document.getElementById("timeOffset");
-    const useDebugCheckbox = document.getElementById("useDebugTimer");
-    const debugTimeInput = document.getElementById("debugTime");
+    const useAdminCheckbox = document.getElementById("useAdminTimer");
+    const adminTimeInput = document.getElementById("adminTime");
+    const hideCentisCheckbox = document.getElementById("hideCentis");
 
     const today = new Date().getDay();
     dayType = (today === 3) ? "wednesday" : "regular";
     daySelect.value = dayType;
     gradeSelect.value = grade;
     offsetInput.value = timeOffset;
-    useDebugCheckbox.checked = useDebugTimer;
+    useAdminCheckbox.checked = useAdminTimer;
+    hideCentisCheckbox.checked = hideCentis;
 
     gradeSelect.onchange = () => { grade = gradeSelect.value; save("grade", grade); update(); };
     daySelect.onchange = () => { dayType = daySelect.value; save("dayType", dayType); update(); };
     offsetInput.oninput = () => { timeOffset = parseFloat(offsetInput.value) || 0; save("timeOffset", timeOffset); update(); };
-    useDebugCheckbox.onchange = () => { useDebugTimer = useDebugCheckbox.checked; save("useDebugTimer", useDebugTimer); update(); };
+    useAdminCheckbox.onchange = () => { useAdminTimer = useAdminCheckbox.checked; save("useAdminTimer", useAdminTimer); update(); };
 
-    if (DEBUG) {
-      document.getElementById("debugPanel").style.display = "block";
-      debugTimeInput.value = debugTimeValue || "";
-      debugTimeInput.oninput = () => { debugTimeValue = debugTimeInput.value || null; save("debugTime", debugTimeValue); update(); };
-      document.getElementById("debugMs").oninput = () => { update(); };
-      document.getElementById("clearDebug").onclick = () => { debugTimeValue = null; save("debugTime", null); debugTimeInput.value = ""; document.getElementById("debugMs").value = 0; update(); };
+    hideCentisCheckbox.onchange = () => {
+      hideCentis = hideCentisCheckbox.checked;
+      save("hideCentis", hideCentis);
+      update(); // refresh immediately
+    };
+    
+    if (admin) {
+      document.getElementById("adminPanel").style.display = "block";
+      adminTimeInput.value = adminTimeValue || "";
+      adminTimeInput.oninput = () => { adminTimeValue = adminTimeInput.value || null; save("adminTime", adminTimeValue); update(); };
+      document.getElementById("adminMs").oninput = () => { update(); };
+      document.getElementById("clearadmin").onclick = () => { adminTimeValue = null; save("adminTime", null); adminTimeInput.value = ""; document.getElementById("adminMs").value = 0; update(); };
     }
 
-    setInterval(update, 25);
+    setInterval(update, 1);
     update();
 
     // ---------- ACCENT COLOR PICKERS ----------
@@ -1078,7 +1344,7 @@ useDebugTimer: ${useDebugTimer}`;
       save('accentColor2', e.target.value);
     });
 
-    document.getElementById('resetAccent1').addEventListener('click', () => {
+    document.getElementById('resetAccent1').addEventListener('click', () =>  {
       applyAccent('--accent', DEFAULT_ACCENT1, accentPicker1, accentHex1);
       save('accentColor1', DEFAULT_ACCENT1);
     });
