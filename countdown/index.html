@@ -5,9 +5,6 @@
   <meta charset="UTF-8">
   <title>Bell Schedule</title>
   <link rel="icon" type="image/png" href="/favicon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap"
-    rel="stylesheet">
 
   <style>
     :root {
@@ -863,6 +860,15 @@
       applyAccent('--accent2', DEFAULT_ACCENT2, accentPicker2, accentHex2);
       save('accentColor2', DEFAULT_ACCENT2);
     });
+  </script>
+
+  <script>
+    // Cache the whole site on first visit so it still opens with no internet connection.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>

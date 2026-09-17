@@ -476,5 +476,14 @@ function showToast() {
 }
 </script>
 
+<script>
+  // Cache the whole site on first visit so it still opens with no internet connection.
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+    });
+  }
+</script>
+
 </body>
 </html>
