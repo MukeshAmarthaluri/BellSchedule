@@ -43,7 +43,7 @@
       --surface2: #111920;
       --border: #1e2d35;
       --accent: #41693c;
-      --accent2: #FFFFFF;
+      --accent2: #ffffff;
       --text: #e8f4f0;
       --muted: #4a6570;
       --active-bg: color-mix(in srgb, var(--accent) 8%, transparent);
@@ -691,7 +691,7 @@
     <!-- Header -->
     <div class="header">
       <h1>Bell Schedule</h1>
-      <span class="header-sub">Dunlap Middle School</span>
+      <span class="header-sub">Dunlap Valley Middle School</span>
     </div>
 
     <!-- Controls -->
@@ -727,15 +727,15 @@
     <!-- Color Pickers -->
     <div class="color-controls">
       <div class="color-picker-wrapper">
-        <input type="color" id="accentPicker1" value="#00e5c8">
+        <input type="color" id="accentPicker1" value="#41693c">
         <span class="color-picker-label">Accent 1</span>
-        <span class="color-picker-hex" id="accentHex1">#00e5c8</span>
+        <span class="color-picker-hex" id="accentHex1">#41693c</span>
         <button class="color-reset-btn" id="resetAccent1">Reset Color</button>
       </div>
       <div class="color-picker-wrapper">
-        <input type="color" id="accentPicker2" value="#35aeff">
+        <input type="color" id="accentPicker2" value="#ffffff">
         <span class="color-picker-label">Accent 2</span>
-        <span class="color-picker-hex" id="accentHex2">#35aeff</span>
+        <span class="color-picker-hex" id="accentHex2">#ffffff</span>
         <button class="color-reset-btn" id="resetAccent2">Reset Color</button>
       </div>
     </div>
@@ -892,109 +892,77 @@
     }
 
     // ---------- SCHEDULES ----------
+    const doors = ["Doors Open", "7:55 AM", "8:20 AM"];
+
+    // Regular day (Mon, Tue, Thu, Fri)
+    const regStart = [doors,
+      ["1st hour", "8:20 AM", "9:03 AM"],
+      ["2nd hour", "9:06 AM", "9:53 AM"],
+      ["3rd hour", "9:56 AM", "10:39 AM"]
+    ];
+    const regEnd = [
+      ["6th hour", "12:44 PM", "1:27 PM"],
+      ["SLC", "1:30 PM", "1:58 PM"],
+      ["8th hour", "2:01 PM", "2:44 PM"],
+      ["9th hour", "2:47 PM", "3:30 PM"]
+    ];
+
+    // Wednesday
+    const wedStart = [doors,
+      ["1st hour", "8:20 AM", "9:00 AM"],
+      ["2nd hour", "9:03 AM", "9:47 AM"],
+      ["3rd hour", "9:50 AM", "10:30 AM"]
+    ];
+    const wedEnd = [
+      ["6th hour", "12:29 PM", "1:09 PM"],
+      ["SLC", "1:12 PM", "1:34 PM"],
+      ["8th hour", "1:37 PM", "2:17 PM"],
+      ["9th hour", "2:20 PM", "3:00 PM"]
+    ];
+
+    // SIP day (same for all grades)
+    const sipDay = [doors,
+      ["1st hour", "8:20 AM", "8:43 AM"], ["2nd hour", "8:46 AM", "9:12 AM"], ["3rd hour", "9:15 AM", "9:36 AM"],
+      ["4th hour", "9:39 AM", "10:00 AM"], ["5th hour", "10:03 AM", "10:24 AM"], ["6th hour", "10:27 AM", "10:48 AM"],
+      ["7th hour", "10:51 AM", "11:12 AM"], ["8th hour", "11:15 AM", "11:36 AM"], ["9th hour", "11:39 AM", "12:00 PM"]
+    ];
+
     const schedules = {
       regular: {
-        6: [
-          ["Doors Open", "7:55 AM", "8:20 AM"],
-          ["1st hour", "8:20 AM", "9:03 AM"],
-          ["2nd hour", "9:06 AM", "9:53 AM"],
-          ["3rd hour", "9:56 AM", "10:39 AM"],
+        6: [...regStart,
           ["LUNCH", "10:39 AM", "11:09 AM"],
           ["4th hour", "11:12 AM", "11:55 AM"],
           ["5th hour", "11:58 AM", "12:41 PM"],
-          ["6th hour", "12:44 PM", "1:27 PM"],
-          ["Panther Pride", "1:30 PM", "1:58 PM"],
-          ["8th hour", "2:01 PM", "2:44 PM"],
-          ["9th hour", "2:47 PM", "3:30 PM"]
-        ],
-        7: [
-          ["Doors Open", "7:55 AM", "8:20 AM"],
-          ["1st hour", "8:20 AM", "9:03 AM"],
-          ["2nd hour", "9:06 AM", "9:53 AM"],
-          ["3rd hour", "9:56 AM", "10:39 AM"],
-          ["4th hour", "10:42 AM", "11:25 AM"],
-          ["LUNCH", "11:25 AM", "11:55 AM"],
-          ["5th hour", "11:58 AM", "12:41 PM"],
-          ["6th hour", "12:44 PM", "1:27 PM"],
-          ["Panther Pride", "1:30 PM", "1:58 PM"],
-          ["8th hour", "2:01 PM", "2:44 PM"],
-          ["9th hour", "2:47 PM", "3:30 PM"]
-        ],
-        8: [
-          ["Doors Open", "7:55 AM", "8:20 AM"],
-          ["1st hour", "8:20 AM", "9:03 AM"],
-          ["2nd hour", "9:06 AM", "9:53 AM"],
-          ["3rd hour", "9:56 AM", "10:39 AM"],
+          ...regEnd],
+        7: [...regStart,
           ["4th hour", "10:42 AM", "11:25 AM"],
           ["5th hour", "11:28 AM", "12:11 PM"],
           ["LUNCH", "12:11 PM", "12:41 PM"],
-          ["6th hour", "12:44 PM", "1:27 PM"],
-          ["Panther Pride", "1:30 PM", "1:58 PM"],
-          ["8th hour", "2:01 PM", "2:44 PM"],
-          ["9th hour", "2:47 PM", "3:30 PM"]
-        ]
+          ...regEnd],
+        8: [...regStart,
+          ["4th hour", "10:42 AM", "11:25 AM"],
+          ["LUNCH", "11:25 AM", "11:55 AM"],
+          ["5th hour", "11:58 AM", "12:41 PM"],
+          ...regEnd]
       },
       wednesday: {
-        6: [
-          ["Doors Open", "7:55 AM", "8:20 AM"],
-          ["1st hour", "8:20 AM", "9:00 AM"],
-          ["2nd hour", "9:03 AM", "9:47 AM"],
-          ["3rd hour", "9:50 AM", "10:30 AM"],
+        6: [...wedStart,
           ["LUNCH", "10:30 AM", "11:00 AM"],
           ["4th hour", "11:03 AM", "11:43 AM"],
           ["5th hour", "11:46 AM", "12:26 PM"],
-          ["6th hour", "12:29 PM", "1:09 PM"],
-          ["Panther Pride", "1:12 PM", "1:34 PM"],
-          ["8th hour", "1:37 PM", "2:17 PM"],
-          ["9th hour", "2:20 PM", "3:00 PM"]
-        ],
-        7: [
-          ["Doors Open", "7:55 AM", "8:20 AM"],
-          ["1st hour", "8:20 AM", "9:00 AM"],
-          ["2nd hour", "9:03 AM", "9:47 AM"],
-          ["3rd hour", "9:50 AM", "10:30 AM"],
-          ["4th hour", "10:33 AM", "11:13 AM"],
-          ["LUNCH", "11:13 AM", "11:43 AM"],
-          ["5th hour", "11:46 AM", "12:26 PM"],
-          ["6th hour", "12:29 PM", "1:09 PM"],
-          ["Panther Pride", "1:12 PM", "1:34 PM"],
-          ["8th hour", "1:37 PM", "2:17 PM"],
-          ["9th hour", "2:20 PM", "3:00 PM"]
-        ],
-        8: [
-          ["Doors Open", "7:55 AM", "8:20 AM"],
-          ["1st hour", "8:20 AM", "9:00 AM"],
-          ["2nd hour", "9:03 AM", "9:47 AM"],
-          ["3rd hour", "9:50 AM", "10:30 AM"],
+          ...wedEnd],
+        7: [...wedStart,
           ["4th hour", "10:33 AM", "11:13 AM"],
           ["5th hour", "11:16 AM", "11:56 AM"],
           ["LUNCH", "11:56 AM", "12:26 PM"],
-          ["6th hour", "12:29 PM", "1:09 PM"],
-          ["Panther Pride", "1:12 PM", "1:34 PM"],
-          ["8th hour", "1:37 PM", "2:17 PM"],
-          ["9th hour", "2:20 PM", "3:00 PM"]
-        ]
+          ...wedEnd],
+        8: [...wedStart,
+          ["4th hour", "10:33 AM", "11:13 AM"],
+          ["LUNCH", "11:13 AM", "11:43 AM"],
+          ["5th hour", "11:46 AM", "12:26 PM"],
+          ...wedEnd]
       },
-      sip: {
-        6: [
-          ["Doors Open", "7:55 AM", "8:20 AM"],
-          ["1st hour", "8:20 AM", "8:43 AM"], ["2nd hour", "8:46 AM", "9:12 AM"], ["3rd hour", "9:15 AM", "9:36 AM"],
-          ["4th hour", "9:39 AM", "10:00 AM"], ["5th hour", "10:03 AM", "10:24 AM"], ["6th hour", "10:27 AM", "10:48 AM"],
-          ["7th hour", "10:51 AM", "11:12 AM"], ["8th hour", "11:15 AM", "11:36 AM"], ["9th hour", "11:39 AM", "12:00 PM"]
-        ],
-        7: [
-          ["Doors Open", "7:55 AM", "8:20 AM"],
-          ["1st hour", "8:20 AM", "8:43 AM"], ["2nd hour", "8:46 AM", "9:12 AM"], ["3rd hour", "9:15 AM", "9:36 AM"],
-          ["4th hour", "9:39 AM", "10:00 AM"], ["5th hour", "10:03 AM", "10:24 AM"], ["6th hour", "10:27 AM", "10:48 AM"],
-          ["7th hour", "10:51 AM", "11:12 AM"], ["8th hour", "11:15 AM", "11:36 AM"], ["9th hour", "11:39 AM", "12:00 PM"]
-        ],
-        8: [
-          ["Doors Open", "7:55 AM", "8:20 AM"],
-          ["1st hour", "8:20 AM", "8:43 AM"], ["2nd hour", "8:46 AM", "9:12 AM"], ["3rd hour", "9:15 AM", "9:36 AM"],
-          ["4th hour", "9:39 AM", "10:00 AM"], ["5th hour", "10:03 AM", "10:24 AM"], ["6th hour", "10:27 AM", "10:48 AM"],
-          ["7th hour", "10:51 AM", "11:12 AM"], ["8th hour", "11:15 AM", "11:36 AM"], ["9th hour", "11:39 AM", "12:00 PM"]
-        ]
-      }
+      sip: { 6: sipDay, 7: sipDay, 8: sipDay }
     };
 
     function formatDHMSC(ms, showPlus = false) {
@@ -1343,8 +1311,8 @@ useAdminTimer: ${useAdminTimer}`;
     update();
 
     // ---------- ACCENT COLOR PICKERS ----------
-    const DEFAULT_ACCENT1 = '#00e5c8';
-    const DEFAULT_ACCENT2 = '#35aeff';
+    const DEFAULT_ACCENT1 = '#41693c';
+    const DEFAULT_ACCENT2 = '#ffffff';
     const accentPicker1 = document.getElementById('accentPicker1');
     const accentPicker2 = document.getElementById('accentPicker2');
     const accentHex1 = document.getElementById('accentHex1');
