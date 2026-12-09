@@ -1,6 +1,6 @@
 // Bell Schedule — offline service worker
 // Bump CACHE_NAME whenever the version number changes so old caches get cleared out.
-const CACHE_NAME = 'bell-schedule-v1.07-3';
+const CACHE_NAME = 'bell-schedule-v1.07-4';
 
 // Every file needed to load each page fully from cache, with no network at all.
 const PRECACHE_URLS = [
