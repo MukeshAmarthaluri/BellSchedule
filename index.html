@@ -892,7 +892,7 @@
     }
 
     // ---------- SCHEDULES ----------
-    const doors = ["Doors Open", "7:55 AM", "8:20 AM"];
+    const doors = ["Soft Start", "7:55 AM", "8:20 AM"];
 
     // Regular day (Mon, Tue, Thu, Fri)
     const regStart = [doors,
@@ -1229,11 +1229,11 @@ useAdminTimer: ${useAdminTimer}`;
 
         // CASE 2: outside all periods for today → Next School Day logic
         document.getElementById('periodLabel').textContent = "Next School Day";
-        periodName.innerHTML = `<span class="no-active-dot"></span>${useShift ? 'Soft Start' : 'Doors Open'}`;
+        periodName.innerHTML = `<span class="no-active-dot"></span>${useShift ? 'Soft Start' : 'Soft Start'}`;
         progress.style.width = "0%";
         
         let nextStart = new Date(realNow);
-        nextStart.setHours(7, 55, 0, 0); // Doors Open
+        nextStart.setHours(7, 55, 0, 0); // Soft Start
 
         if (realNow >= nextStart) {
           nextStart.setDate(nextStart.getDate() + 1);
